@@ -20,6 +20,15 @@ done
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 LIB_DIR="${SCRIPT_DIR}/lib"
 
+# Reserve stdout for MCP before loading any interactive bootstrap code.
+if [[ ${1:-} == --mcp-server ]]; then
+    shift
+    exec python3 "$SCRIPT_DIR/iclaude-mcp/server.py" "$@"
+elif [[ ${1:-} == --router && ${2:-} == --mcp-server ]]; then
+    shift 2
+    exec python3 "$SCRIPT_DIR/iclaude-mcp/server.py" --router "$@"
+fi
+
 #######################################
 # Load core modules (Phase 0)
 #######################################
@@ -718,6 +727,14 @@ migrate_isolated_store || exit 1
         echo ""
     fi
 
+    # Keep worker transcripts separate from the interactive project home.
+    if [[ ${ICLAUDE_MCP_DEPTH:-0} == 1 ]]; then
+        ISOLATED_HOMES_DIR="$ISOLATED_HOMES_DIR/_mcp"
+        skip_permissions=false
+        USE_CHROME=false
+        mkdir -p "$ISOLATED_HOMES_DIR"
+    fi
+
     # Configure isolated config if needed
     # Priority:
     # 1. If --isolated-config is set, use isolated config
@@ -774,7 +791,7 @@ migrate_isolated_store || exit 1
         unset NO_PROXY
 
         # Restore git proxy settings if backup exists
-        if [[ -f "$GIT_BACKUP_FILE" ]]; then
+        if [[ ${ICLAUDE_MCP_DEPTH:-0} != 1 && -f "$GIT_BACKUP_FILE" ]]; then
             restore_git_proxy
         fi
 
@@ -878,7 +895,7 @@ migrate_isolated_store || exit 1
         unset NO_PROXY
 
         # Restore git proxy settings if backup exists
-        if [[ -f "$GIT_BACKUP_FILE" ]]; then
+        if [[ ${ICLAUDE_MCP_DEPTH:-0} != 1 && -f "$GIT_BACKUP_FILE" ]]; then
             restore_git_proxy
         fi
 

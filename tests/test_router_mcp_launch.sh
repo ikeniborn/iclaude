@@ -28,12 +28,13 @@ export IWIKI_COMMAND=/test/iwiki-mcp IWIKI_LLM_KEY=test-key
 export IWIKI_REMOTE_URL=https://example.invalid/mcp IWIKI_REMOTE_TOKEN=test-token
 unset IWIKI_CODE_GRAPH_MCP_TOKEN IWIKI_CODE_GRAPH_MCP_URL
 export CAPTURE="$TMP/args"
-for mode in dual remote disabled; do
+for mode in dual remote disabled worker; do
     (
         set +e
         case "$mode" in
             remote) unset IWIKI_LLM_KEY ;;
             disabled) unset IWIKI_LLM_KEY IWIKI_REMOTE_TOKEN ;;
+            worker) export ICLAUDE_MCP_DEPTH=1 ;;
         esac
         launch_claude false --print 'prompt with spaces' --mcp-config extra.json
     ) >/dev/null
@@ -44,7 +45,7 @@ args = pathlib.Path(capture).read_bytes().decode().rstrip('\0').split('\0')
 assert args == ['code'], args
 args = json.loads(pathlib.Path(capture + '.claude-args').read_text())
 expected = []
-if mode != 'disabled':
+if mode not in ('disabled', 'worker'):
     suffix = 'dual' if mode == 'dual' else 'remote'
     expected += ['--mcp-config', f'{store}/mcp/iwiki-{suffix}.json']
 expected += ['--print', 'prompt with spaces', '--mcp-config', 'extra.json']
@@ -52,4 +53,4 @@ assert args == expected, (mode, args, expected)
 assert pathlib.Path(capture + '.command').read_text() == '/test/iwiki-mcp'
 PY
 done
-echo 'router-mcp-launch: 3 modes passed; user arguments preserved'
+echo 'router-mcp-launch: 4 modes passed; user arguments preserved'

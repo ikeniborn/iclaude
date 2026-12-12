@@ -58,6 +58,7 @@ OPTIONS:
   --import-config DIR               Import configuration from backup directory
   --install-router                  Install Claude Code Router in isolated environment
   --check-router                    Show router status and configuration
+  --mcp-server [--router]           Serve local MCP clients (see --mcp-server --help)
   --router                          Launch via Claude Code Router (requires router.json)
                                     Can be combined with --pii-proxy: traffic goes PII proxy → CCR → providers
   --install-pii-proxy               Install PII proxy (Python venv + Presidio NLP)

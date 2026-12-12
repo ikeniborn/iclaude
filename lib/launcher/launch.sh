@@ -168,6 +168,9 @@ launch_claude() {
     local use_router=false
     if [[ "$USE_ROUTER_FLAG" == "true" ]] && detect_router "$skip_isolated"; then
         use_router=true
+    elif [[ ${ICLAUDE_MCP_DEPTH:-0} == 1 && "$USE_ROUTER_FLAG" == true ]]; then
+        print_error "Requested MCP router unavailable"
+        return 1
     fi
 
     local search_router_config=""
@@ -179,7 +182,7 @@ launch_claude() {
         fi
     fi
     local -a SEARCH_LAUNCH_ARGS=()
-    if declare -F search_prepare_launch >/dev/null; then
+    if [[ ${ICLAUDE_MCP_DEPTH:-0} != 1 ]] && declare -F search_prepare_launch >/dev/null; then
         search_prepare_launch "$use_router" "${USE_MICRO_VM_FLAG:-false}" "$search_router_config" "$@" || return 1
     fi
 
@@ -748,7 +751,7 @@ launch_claude() {
             # config to Claude through CCR while preserving additional user configs.
             local -a router_mcp_args=()
             router_mcp_args+=("${SEARCH_LAUNCH_ARGS[@]}")
-            if declare -f iwiki_mcp_enabled >/dev/null 2>&1 && iwiki_mcp_enabled; then
+            if [[ ${ICLAUDE_MCP_DEPTH:-0} != 1 ]] && declare -f iwiki_mcp_enabled >/dev/null 2>&1 && iwiki_mcp_enabled; then
                 router_mcp_args+=( --mcp-config "$(iwiki_mcp_launch_config)" )
             fi
             # CCR must keep its isolated HOME, but Claude's tools need the caller's
@@ -879,7 +882,7 @@ launch_claude() {
     # rendered sibling when the optional IWIKI_CODE_GRAPH_* vars are configured),
     # or the dual-mode tracked file registering both "iwiki-local" and
     # "iwiki-remote" when both transports are usable (see lib/iwiki/mcp.sh).
-    if declare -f iwiki_mcp_enabled >/dev/null 2>&1 && iwiki_mcp_enabled; then
+    if [[ ${ICLAUDE_MCP_DEPTH:-0} != 1 ]] && declare -f iwiki_mcp_enabled >/dev/null 2>&1 && iwiki_mcp_enabled; then
         claude_cmd_arr+=( --mcp-config "$(iwiki_mcp_launch_config)" )
     fi
 

@@ -4,6 +4,8 @@
 
 Русская версия: [docs/README.ru.md](docs/README.ru.md)
 
+[Local MCP server and operator runbook](iclaude-mcp/README.md)
+
 ---
 
 ## What is iclaude
