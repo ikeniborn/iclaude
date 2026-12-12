@@ -198,6 +198,12 @@ launch_claude() {
         search_prepare_launch "$use_router" "${USE_MICRO_VM_FLAG:-false}" "$search_router_config" "$@" || return 1
     fi
 
+    # Share the isolated registration across project homes and both launch paths.
+    local -a icodex_mcp_args=()
+    if [[ "$skip_isolated" == false && ${ICLAUDE_MCP_DEPTH:-0} != 1 && -f "${ISOLATED_CONFIG_DIR:-}/mcp/icodex.json" ]] && command -v icodex >/dev/null; then
+        icodex_mcp_args=(--mcp-config "$ISOLATED_CONFIG_DIR/mcp/icodex.json")
+    fi
+
     # Langfuse non-router capture: a config-only toggle (.claude_config), suppressed in
     # router mode by _should_capture (LiteLLM already emits to Langfuse there).
     local use_langfuse_capture=false
@@ -762,7 +768,7 @@ launch_claude() {
             # This exec bypasses native registration below; forward the same MCP
             # config to Claude through CCR while preserving additional user configs.
             local -a router_mcp_args=()
-            router_mcp_args+=("${SEARCH_LAUNCH_ARGS[@]}")
+            router_mcp_args+=("${SEARCH_LAUNCH_ARGS[@]}" "${icodex_mcp_args[@]}")
             if [[ ${ICLAUDE_MCP_DEPTH:-0} != 1 ]] && declare -f iwiki_mcp_enabled >/dev/null 2>&1 && iwiki_mcp_enabled; then
                 router_mcp_args+=( --mcp-config "$(iwiki_mcp_launch_config)" )
             fi
@@ -883,7 +889,7 @@ launch_claude() {
     # Native-binary path is a single word — splits into one-element array.
     local -a claude_cmd_arr
     read -ra claude_cmd_arr <<< "$claude_cmd"
-    claude_cmd_arr+=("${SEARCH_LAUNCH_ARGS[@]}")
+    claude_cmd_arr+=("${SEARCH_LAUNCH_ARGS[@]}" "${icodex_mcp_args[@]}")
 
     # Register the iwiki MCP server(s) from the tracked, secret-free mcp/iwiki*.json
     # when configured. iwiki_mcp_enabled resolves + exports IWIKI_COMMAND so
