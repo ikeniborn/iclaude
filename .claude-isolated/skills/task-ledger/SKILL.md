@@ -11,14 +11,24 @@ Track every direct, chain, and LoEn task, including read-only work. The parent a
 
 ## Required flow
 
-1. Apply the iwiki Project Binding protocol from `CLAUDE.md`: bind the full `read` / `write` / `primary` scope from the project-root `.iwiki.toml` before any wiki call, then confirm with `wiki_status`. Never narrow the scope to a basename-derived domain.
+1. Apply the iwiki Project Binding protocol from `AGENTS.md`: bind the full `read` / `write` / `primary` scope from the project-root `.iwiki.toml` before any wiki call, then confirm with `wiki_status`. Never narrow the scope to a basename-derived domain.
 2. Resolve one English lowercase-kebab-case topic; stop on conflicting controlled topics.
 3. Read or create `reference/tasks/<topic>` with `type: reference`, `status: stable`, and tag `task`.
 4. Load durable event keys, then replay pending spool events in order; acknowledge only after confirmed page replay.
+   At every Git topic start or resumption, invoke `git-workflow` Mode 1 before topic work.
+   Record the branch, worktree, base and target. After a merge, record a fresh generation on reopening.
 5. Keep exactly `## Current State`, `## TODO`, `## Subtasks`, `## Evidence`, and `## Changelog`. Each starts with a <=250-character lead paragraph and blank line; use no heading deeper than `##`. `Subtasks` carries the slice table below.
 6. Parent records material events. Before delegation record `dispatch`; subagents never write wiki and return subtask ID, role, outcome, changed paths, checks, blockers, and proposed changelog text. Record `return` before the next transition.
 7. On MCP failure, enqueue redacted events with `scripts/task_spool.py` and use `completion-pending`.
-8. Set `done` only after final evidence, successful wiki write, empty spool, and `wiki_lint` without a new task-page finding.
+8. After a PR/MR merges, invoke `git-workflow` Mode 4 for the merged branch.
+   Before every Git topic closure, repeat Mode 4 for all `dev-*` branches and their worktrees.
+   Include read-only topics and topics without a PR/MR.
+   Record verified merges, removals, retained resources and reasons in `Evidence`.
+   Record the sweep in the active history segment.
+   If the sweep fails or confirmed cleanup remains outstanding, record the remaining work in `TODO`.
+   Keep `completion-pending` until the sweep and required cleanup succeed.
+   Protected unmerged branches do not require deletion.
+9. Set `done` only after final evidence, successful wiki write, empty spool, and `wiki_lint` without a new task-page finding.
 
 If iwiki is connected but the binding fails or the write domain is absent, the task page cannot be read or created. Parent may continue with redacted spool events, report durable status unavailable, and retain `completion-pending`; completion remains fail-closed until a bound domain permits replay, wiki write, and lint. This differs from the normal bound-domain flow above.
 
@@ -36,7 +46,7 @@ Idempotency key (`key:` on the segment event line, `event_id` in the spool): SHA
 
 ## Slices
 
-`## Subtasks` carries one Markdown table decomposing the topic. `CLAUDE.md`'s **Task Topic** rules are authoritative; this is the format.
+`## Subtasks` carries one Markdown table decomposing the topic. `AGENTS.md`'s **Task Topic** rules are authoritative; this is the format.
 
 ```markdown
 | id | slice | prio | depends | state |

@@ -54,6 +54,7 @@ assert_true '[[ ! -e "$HOME_DIR/commands" && ! -L "$HOME_DIR/commands" ]]' "link
 assert_true '[[ ! -e "$HOME_DIR/agents" && ! -L "$HOME_DIR/agents" ]]' "link: absent agents skipped"
 
 # --- updated shipped guidance reaches an existing home through its shared link ---
+assert_true 'test "$ROOT/.claude-isolated/CLAUDE.md" -ef "$ROOT/.claude-isolated/AGENTS.md"' "guidance: launcher uses AGENTS.md"
 cp "$ROOT/.claude-isolated/CLAUDE.md" "$STORE/CLAUDE.md"
 assert_true 'cmp -s "$ROOT/.claude-isolated/CLAUDE.md" "$HOME_DIR/CLAUDE.md"' "guidance: shipped policy update reaches existing home"
 

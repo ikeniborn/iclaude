@@ -87,7 +87,6 @@ scripts/.claude_proxy_credentials  # Legacy
 # the nvm tree is reinstalled and removed wholesale, the store holds the login,
 # the transcripts and the plugins.
 # Ignore session data, but keep skills and templates
-# NOTE: CLAUDE.md is in project root (not here) to avoid user-level memory pollution
 .claude-isolated/*
 !.claude-isolated/commands/
 !.claude-isolated/commands/**
@@ -119,6 +118,7 @@ scripts/.claude_proxy_credentials  # Legacy
 # Runtime timestamp rewritten on every launch (pure cache, churns git)
 .claude-isolated/plugins/.last_inuse_sweep
 !.claude-isolated/CLAUDE.md
+!.claude-isolated/AGENTS.md
 # Re-exclude Python bytecode inside hooks/ (negation above overrides global __pycache__/ rule)
 .claude-isolated/hooks/__pycache__/
 .claude-isolated/hooks/**/*.pyc

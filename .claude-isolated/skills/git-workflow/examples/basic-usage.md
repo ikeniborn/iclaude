@@ -12,13 +12,19 @@ Topic: `email-validation-plus-sign`.
 
 ## Step 1 — branch
 
-No other `dev-*` branch exists, so no worktree is offered; the branch is created in the
-main worktree from the up-to-date base.
+Start in the primary checkout. Create the first branch and its sibling worktree without confirmation.
+Stop if any command fails.
 
 ```bash
+root="$(git rev-parse --show-toplevel)"
+branch="dev-email-validation-plus-sign"
+worktree="$(dirname "$root")/$(basename "$root")-$branch"
 git fetch origin master
-git switch -c dev-email-validation-plus-sign origin/master
-git branch --show-current
+git worktree add --no-track -b "$branch" "$worktree" origin/master
+git worktree list --porcelain
+cd "$worktree"
+test "$(git rev-parse --show-toplevel)" = "$worktree"
+test "$(git branch --show-current)" = "$branch"
 ```
 
 ---
@@ -69,7 +75,10 @@ gh pr create --base master --head dev-email-validation-plus-sign \
   --body "Fixes #231. Regression test added; pytest tests/test_auth.py → 8 passed."
 ```
 
-Nothing is merged locally — integration happens through the PR.
+Keep the worktree open for review. Integrate only through the PR.
+After the provider confirms the merge, run Mode 4 from the primary checkout.
+Before closing the topic, repeat Mode 4 for all development branches and worktrees.
+If the issue returns after merge, start with a fresh branch and worktree.
 
 ---
 
