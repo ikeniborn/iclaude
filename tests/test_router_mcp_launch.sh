@@ -20,6 +20,7 @@ if [[ "$1" == -v ]]; then echo 'mock CCR'; exit 0; fi
 printf '%s\0' "$@" > "$CAPTURE"
 cat "$ICLAUDE_ROUTER_CLAUDE_ARGS_PIPE" > "$CAPTURE.claude-args"
 printf '%s' "${IWIKI_COMMAND:-}" > "$CAPTURE.command"
+printf '%s' "${MAX_THINKING_TOKENS-unset}/${CLAUDE_CODE_EFFORT_LEVEL-unset}" > "$CAPTURE.effort"
 SH
 chmod +x "$TMP/ccr"
 export USE_ROUTER_FLAG=true ISOLATED_CONFIG_DIR="$TMP/store"
@@ -53,4 +54,19 @@ assert args == expected, (mode, args, expected)
 assert pathlib.Path(capture + '.command').read_text() == '/test/iwiki-mcp'
 PY
 done
-echo 'router-mcp-launch: 4 modes passed; user arguments preserved'
+export MAX_THINKING_TOKENS=0 CLAUDE_CODE_EFFORT_LEVEL=low
+for mode in interactive worker effort; do
+    (
+        set +e
+        if [[ "$mode" != interactive ]]; then export ICLAUDE_MCP_DEPTH=1; fi
+        if [[ "$mode" == worker ]]; then
+            launch_claude false --print
+        else
+            launch_claude false --print --effort high
+        fi
+    ) >/dev/null
+    expected=0/low
+    if [[ "$mode" == effort ]]; then expected=unset/unset; fi
+    [[ "$(cat "$CAPTURE.effort")" == "$expected" ]]
+done
+echo 'router-mcp-launch: 4 routing modes and 3 effort policies passed'

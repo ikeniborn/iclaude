@@ -158,6 +158,18 @@ launch_claude() {
     # confuses the Claude-in-Chrome extension into opening Yandex or wrong browser.
     unset CHROME_DESKTOP
 
+    # An explicit MCP effort needs adaptive thinking. The router profile's
+    # fixed budget and an inherited effort would otherwise override the request.
+    if [[ ${ICLAUDE_MCP_DEPTH:-0} == 1 ]]; then
+        local arg
+        for arg in "$@"; do
+            if [[ "$arg" == --effort ]]; then
+                unset MAX_THINKING_TOKENS CLAUDE_CODE_EFFORT_LEVEL
+                break
+            fi
+        done
+    fi
+
     # Native Claude owns subscription refresh; automatic setup-token does not
     # persist a refreshed login and must not run before source selection.
 

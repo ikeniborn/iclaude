@@ -40,10 +40,10 @@ Use separate server processes for different trust boundaries.
 
 | Name | Inputs and behavior |
 | --- | --- |
-| `iclaude_run` | Supply `prompt`. Optionally set `cwd`, `model`, `router`, `sandbox`, `session_id`, `async_mode`, or `timeout_seconds`. |
+| `iclaude_run` | Supply `prompt`. Optionally set `cwd`, `model`, `reasoning_effort`, `router`, `sandbox`, `session_id`, `async_mode`, or `timeout_seconds`. |
 | `iclaude_review` | Name the files in `prompt` or include a diff. The review is read-only. It accepts run options except sandbox and session ID. |
 | `iclaude_sessions` | List successful sessions for `cwd` in this server process. Resume with the same directory and route. |
-| `iclaude_list_models` | Return Claude aliases and configured CCR provider/model pairs. Availability depends on the provider. |
+| `iclaude_list_models` | Return `aliases`, `router_models` and per-route effort support in `models`. Availability depends on the provider. |
 | `iclaude_status` | Check installed binaries, server defaults and active job count. This check makes no model request. |
 | `iclaude_job_status` | Pass `job_id` for one result. Omit it for recent IDs and states. |
 | `iclaude_job_wait` | Wait for `job_id` with an optional `timeout_seconds`. |
@@ -61,6 +61,32 @@ The default wait is 120 seconds. Set a positive wait up to 3600 seconds.
 A timeout returns a running job ID. Use job_wait again to retrieve the result.
 Successful requests return `final_text`, `session_id`, `router`, `status` and `job_id`.
 The server retains up to 32 jobs and runs four workers concurrently. Restarting clears the registry.
+
+## Choose reasoning effort
+
+Call `iclaude_list_models` with an empty object. Each entry in `models` provides `model`, `router` and `supported_reasoning_efforts`.
+Copy the model and route from the same entry. Choose one advertised level for `iclaude_run` or `iclaude_review`.
+An empty list means the server cannot verify explicit effort control. Omit `reasoning_effort` to keep the usual behavior.
+
+For a configured CCR provider named `messages` with Anthropic pass-through, a request can look like this.
+
+```json
+{"prompt":"Review the supplied diff.","router":true,"model":"messages,claude-sonnet-5","reasoning_effort":"high"}
+```
+
+For a native Claude session with an existing login, use a native model and select the direct route.
+
+```json
+{"prompt":"Explain the supplied function.","router":false,"model":"sonnet","reasoning_effort":"medium"}
+```
+
+- The catalog uses the tested [Claude Code effort levels](https://code.claude.com/docs/en/model-config#adjust-effort-level) for the pinned CLI. It does not check account access. Recheck the mapping after a CLI upgrade.
+- The accepted names are `low`, `medium`, `high`, `xhigh` and `max`. Claude 4.6 excludes `xhigh`. The current `haiku` alias resolves to Haiku 4.5 and has no explicit levels.
+- For native requests, specify a model when requesting effort. For new CCR calls, an omitted model selects the configured `Router.default` pair.
+- On resume, the server can reuse a previously selected model from that session. If the model is unknown, specify it. Effort applies to one call.
+- CCR 2.0 must preserve Anthropic's `output_config.effort`. Use a listed Claude ID and only the `Anthropic` transformer at provider level. Omit model transformers or use only `Anthropic`.
+- The current Framework Qwen route strips reasoning controls. Omit the field for this route. Backend reasoning can still run independently.
+- Invalid or unsupported combinations return a tool error before a job starts. For supported calls, the worker passes `--effort` and clears inherited `MAX_THINKING_TOKENS` and `CLAUDE_CODE_EFFORT_LEVEL` in its process. Provider policies can still limit effort.
 
 ## Architecture and access
 

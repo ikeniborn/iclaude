@@ -16,10 +16,35 @@ ROUTER = ROOT / ".claude-isolated/router.json"
 STRING = {"type": "string", "minLength": 1}
 BOOL = {"type": "boolean"}
 TIMEOUT = {"type": "number", "exclusiveMinimum": 0, "maximum": 3600}
+# Keep the allowlist aligned with the pinned CLI. Claude silently lowers
+# xhigh on 4.6 and accepts arbitrary model strings without verifying them.
+EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+EFFORTS_46 = ["low", "medium", "high", "max"]
+ALIASES = ["sonnet", "opus", "haiku"]
+NATIVE_EFFORTS = {
+    "sonnet": EFFORTS,
+    "opus": EFFORTS,
+    "haiku": [],
+    "claude-sonnet-4-6": EFFORTS_46,
+    "claude-opus-4-6": EFFORTS_46,
+    "claude-opus-4-7": EFFORTS,
+    "claude-opus-4-8": EFFORTS,
+    "claude-opus-5": EFFORTS,
+    "claude-opus-5-5": EFFORTS,
+    "claude-sonnet-5": EFFORTS,
+    "claude-sonnet-5-5": EFFORTS,
+    "claude-haiku-5-5": EFFORTS,
+    "claude-fable-5-1": EFFORTS,
+}
 RUN = {
     "prompt": STRING,
     "cwd": STRING,
     "model": STRING,
+    "reasoning_effort": {
+        "type": "string",
+        "enum": EFFORTS,
+        "description": "Optional. Use a level advertised by iclaude_list_models for this model and route.",
+    },
     "router": BOOL,
     "async_mode": BOOL,
     "timeout_seconds": TIMEOUT,
@@ -55,7 +80,7 @@ TOOLS = {
         ),
         tool("review", "Review files named in the prompt or a supplied diff, read-only.", RUN, ["prompt"]),
         tool("sessions", "List resumable sessions from this server for cwd.", {"cwd": STRING}),
-        tool("list_models", "List Claude aliases and configured CCR models, without credentials.", {}),
+        tool("list_models", "List native and CCR models with supported reasoning effort levels.", {}),
         tool("status", "Inspect launcher availability, routing, access policy and active job count.", {}),
         tool("job_status", "Inspect a job or list recent jobs.", {"job_id": STRING}),
         tool(
@@ -91,18 +116,52 @@ def validate(name, args):
             raise ToolError(f"invalid {key}")
 
 
+def router_models():
+    if not ROUTER.is_file():
+        return {}, None
+    try:
+        config = json.loads(ROUTER.read_text())
+        levels = {}
+        for provider in config["Providers"]:
+            transform = provider.get("transformer") or {}
+            for model in provider["models"]:
+                if not isinstance(model, str):
+                    continue
+                # CCR 2.0 preserves output_config.effort only for Anthropic
+                # pass-through. A per-model transformer can break that path.
+                passthrough = (
+                    transform.get("use") == ["Anthropic"]
+                    and transform.get(model, {}).get("use") in (None, [], ["Anthropic"])
+                    and model.startswith("claude-")
+                )
+                key = f"{provider['name']},{model}"
+                levels[key] = NATIVE_EFFORTS.get(model, []) if passthrough else []
+        return levels, config.get("Router", {}).get("default")
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        raise ToolError("invalid router configuration") from None
+
+
 def models():
-    configured = []
-    if ROUTER.is_file():
-        try:
-            providers = json.loads(ROUTER.read_text())["Providers"]
-            for provider in providers:
-                for model in provider["models"]:
-                    if isinstance(model, str):
-                        configured.append(f"{provider['name']},{model}")
-        except (OSError, KeyError, TypeError, ValueError):
-            raise ToolError("invalid router configuration")
-    return {"aliases": ["sonnet", "opus", "haiku"], "router_models": configured}
+    routed, _ = router_models()
+    return {
+        "aliases": ALIASES,
+        "router_models": list(routed),
+        "models": [
+            {"model": model, "router": router, "supported_reasoning_efforts": levels}
+            for router, catalog in [(False, NATIVE_EFFORTS), (True, routed)]
+            for model, levels in catalog.items()
+        ],
+    }
+
+
+def effort_model(args, router, previous):
+    catalog, default = router_models() if router else (NATIVE_EFFORTS, None)
+    model = args.get("model", previous if "session_id" in args else default)
+    if not isinstance(model, str):
+        raise ToolError("reasoning_effort requires a known model. Specify model from iclaude_list_models.")
+    if args["reasoning_effort"] not in catalog.get(model, []):
+        raise ToolError("unsupported reasoning_effort for this model and route. Check iclaude_list_models.")
+    return model
 
 
 async def launch(cwd, args, router, review):
@@ -132,6 +191,8 @@ async def launch(cwd, args, router, review):
     ]
     if "model" in args:
         cmd += ["--model", args["model"]]
+    if "reasoning_effort" in args:
+        cmd += ["--effort", args["reasoning_effort"]]
     if "session_id" in args:
         cmd += ["--resume", args["session_id"]]
     prompt = args["prompt"]
@@ -207,7 +268,9 @@ class ClaudeTools:
                 return {"status": "failed", "error": str(exc)}
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 return {"status": "failed", "error": "Invalid Claude runtime or result"}
-            self.sessions[result["session_id"]] = (cwd, router)
+            previous = self.sessions.get(args.get("session_id"))
+            model = args.get("model", previous[2] if previous else None)
+            self.sessions[result["session_id"]] = (cwd, router, model)
             return result
 
     @staticmethod
@@ -243,7 +306,7 @@ class ClaudeTools:
             return {
                 "sessions": [
                     {"session_id": sid, "router": route}
-                    for sid, (path, route) in self.sessions.items()
+                    for sid, (path, route, _) in self.sessions.items()
                     if path == cwd
                 ]
             }
@@ -272,8 +335,11 @@ class ClaudeTools:
         session_id = args.get("session_id")
         if session_id in self.resuming:
             raise ToolError("session is busy")
-        if session_id and self.sessions.get(session_id) != (cwd, router):
+        previous = self.sessions.get(session_id)
+        if session_id and (not previous or previous[:2] != (cwd, router)):
             raise ToolError("unknown session for workspace and route")
+        if "reasoning_effort" in args:
+            args = dict(args, model=effort_model(args, router, previous[2] if previous else None))
         if "model" in args and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/,-]*", args["model"]):
             raise ToolError("invalid model")
         if args.get("sandbox") == "workspace-write" and self.options.max_sandbox != "workspace-write":

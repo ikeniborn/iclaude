@@ -79,6 +79,9 @@ def test_stdio(flags):
         assert rpc(p, request("initialize"))["result"]["serverInfo"]["name"] == "iclaude-mcp"
         tools = rpc(p, request("tools/list"))["result"]["tools"]
         assert len(tools) == 8
+        schemas = {t["name"]: t["inputSchema"]["properties"] for t in tools}
+        for name in ("iclaude_run", "iclaude_review"):
+            assert schemas[name]["reasoning_effort"]["enum"] == LEVELS
         assert all(t["inputSchema"]["type"] == "object" for t in tools)
         assert rpc(p, request("tools/call", {"name": "iclaude_status"}))["result"]["structuredContent"][
             "router"
@@ -157,12 +160,12 @@ def test_http():
             assert "private" not in line
             port = int(line.rsplit(":", 1)[1].split("/")[0])
 
-            def send(**headers):
+            def send(message=None, **headers):
                 conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
                 conn.request(
                     "POST",
                     "/mcp",
-                    json.dumps(request("tools/list")),
+                    json.dumps(message or request("tools/list")),
                     {"Authorization": "Bearer private", "Content-Type": "application/json", **headers},
                 )
                 res = conn.getresponse()
@@ -172,6 +175,17 @@ def test_http():
 
             status, data = send()
             assert status == 200 and len(json.loads(data)["result"]["tools"]) == 8
+            query = request("tools/call", {"name": "iclaude_list_models", "arguments": {}})
+            status, data = send(query)
+            models = json.loads(data)["result"]["structuredContent"]["models"]
+            assert status == 200 and any(m["supported_reasoning_efforts"] == LEVELS for m in models)
+            query["params"] = {
+                "name": "iclaude_review",
+                "arguments": {"prompt": "review", "model": "haiku", "reasoning_effort": "high"},
+            }
+            status, data = send(query)
+            assert status == 200 and json.loads(data)["result"]["isError"]
+            assert b"unsupported reasoning_effort" in data
             assert send(Authorization="")[0] == 401
             assert send(Origin="https://invalid.example")[0] == 403
             assert send(Host="invalid.example")[0] in (400, 403)
@@ -208,3 +222,115 @@ def test_read_only_ceiling():
     )
     assert json.loads(run.stdout)["result"]["isError"]
     assert "workspace writes disabled" in run.stdout
+
+
+LEVELS = ["low", "medium", "high", "xhigh", "max"]
+
+
+@pytest.fixture
+def router_catalog(tmp_path):
+    config = {
+        "Providers": [
+            {
+                "name": "edge",
+                "api_key": "private",
+                "models": ["qwen", "claude-sonnet-5"],
+                "transformer": {"use": ["framework-request"]},
+            },
+            {
+                "name": "messages",
+                "models": ["claude-sonnet-5", "claude-opus-4-6", "claude-opus-5", "unknown"],
+                "transformer": {
+                    "use": ["Anthropic"],
+                    "claude-opus-5": {"use": ["framework-request"]},
+                },
+            },
+        ],
+        "Router": {"default": "edge,qwen"},
+    }
+    path = tmp_path / ".claude-isolated/router.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps(config))
+    return path
+
+
+def test_effort_catalog(client, router_catalog):
+    catalog = client("list_models")
+    assert catalog["aliases"] == ["sonnet", "opus", "haiku"]
+    assert catalog["router_models"][:2] == ["edge,qwen", "edge,claude-sonnet-5"]
+    levels = {m["model"]: m["supported_reasoning_efforts"] for m in catalog["models"]}
+    assert levels["sonnet"] == levels["opus"] == LEVELS
+    assert levels["haiku"] == levels["edge,qwen"] == levels["edge,claude-sonnet-5"] == []
+    assert levels["messages,claude-sonnet-5"] == LEVELS
+    assert levels["messages,claude-opus-4-6"] == ["low", "medium", "high", "max"]
+    assert levels["messages,claude-opus-5"] == levels["messages,unknown"] == []
+    assert all(m["router"] == ("," in m["model"]) for m in catalog["models"])
+
+
+@pytest.mark.parametrize("name", ["run", "review"])
+def test_effort_forwarding(client, router_catalog, name):
+    for router, model, effort in [(False, "sonnet", "xhigh"), (True, "messages,claude-opus-4-6", "max")]:
+        result = client(name, prompt="ok", router=router, model=model, reasoning_effort=effort)
+        argv, _ = json.loads(result["final_text"])
+        assert ("--router" in argv) == router
+        assert argv[argv.index("--model") + 1] == model
+        assert argv[argv.index("--effort") + 1] == effort
+        assert argv.count("--effort") == 1
+        assert "--restricted" in argv
+    argv, _ = json.loads(client(name, prompt="ok", model="edge,qwen")["final_text"])
+    assert "--effort" not in argv
+
+
+def test_reject_unsupported_effort_before_job_creation(client, router_catalog):
+    for name in ("run", "review"):
+        for options in [
+            {},
+            {"model": "edge,qwen"},
+            {"model": "edge,claude-sonnet-5"},
+            {"model": "messages,unknown"},
+            {"model": "messages,claude-opus-5"},
+            {"model": "unknown,claude-sonnet-5"},
+            {"model": "sonnet"},
+            {"model": "haiku", "router": False},
+            {"model": "claude-unknown", "router": False},
+            {"model": "claude-sonnet-4-6", "router": False},
+        ]:
+            error = client(
+                name, fail=True, prompt="test", reasoning_effort="xhigh", async_mode=True, **options
+            )
+            assert "unsupported reasoning_effort" in error["error"]
+        for invalid in (None, 42, False, [], "none", "HIGH", "--help"):
+            error = client(
+                name, fail=True, prompt="test", reasoning_effort=invalid, model="opus", router=False
+            )
+            assert "invalid reasoning_effort" in error["error"]
+    assert client("job_status")["jobs"] == []
+
+
+def test_effort_requires_known_native_model_and_preserves_session(client):
+    error = client("run", fail=True, router=False, prompt="test", reasoning_effort="high")
+    assert "requires a known model" in error["error"]
+    first = client("run", router=False, prompt="test", model="claude-sonnet-4-6")
+    followup = dict(prompt="more", session_id=first["session_id"], router=False)
+    error = client("run", fail=True, reasoning_effort="xhigh", **followup)
+    assert "unsupported reasoning_effort" in error["error"]
+    argv, _ = json.loads(client("run", reasoning_effort="low", **followup)["final_text"])
+    assert argv[argv.index("--model") + 1] == "claude-sonnet-4-6"
+    assert argv[argv.index("--effort") + 1] == "low"
+
+
+def test_effort_default_and_resume(client, router_catalog):
+    cfg = json.loads(router_catalog.read_text())
+    cfg["Router"]["default"] = "messages,claude-sonnet-5"
+    router_catalog.write_text(json.dumps(cfg))
+    result = client("run", prompt="ok", reasoning_effort="low", async_mode=True)
+    completed = client("job_wait", job_id=result["job_id"])
+    argv, _ = json.loads(completed["final_text"])
+    assert argv[argv.index("--model") + 1] == "messages,claude-sonnet-5"
+    cfg["Router"]["default"] = "edge,qwen"
+    router_catalog.write_text(json.dumps(cfg))
+    result = client("run", prompt="more", session_id=completed["session_id"], reasoning_effort="high")
+    argv, _ = json.loads(result["final_text"])
+    assert argv[argv.index("--model") + 1] == "messages,claude-sonnet-5"
+    assert argv[argv.index("--effort") + 1] == "high"
+    assert "--resume" in argv
