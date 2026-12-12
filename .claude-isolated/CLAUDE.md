@@ -706,6 +706,11 @@ Validation state comes from frontmatter written by the `check-chain` skill.
 
 ## Execution Safeguards
 
+When icodex-mcp is available, invoke the `icodex-judge` skill through the Skill tool for independent review.
+Apply it to task results, plan assessments, test evidence and audit findings before presenting conclusions.
+Combine overlapping checks for unchanged evidence. Keep human approvals and required local verification in place.
+If the judge is unavailable, state that limitation and continue authorized local checks.
+
 Preserve user approval requirements for destructive actions, external actions, and scope changes.
 Delegate only when explicit ownership and verification justify the coordination cost.
 Delegation does not bypass approval requirements.

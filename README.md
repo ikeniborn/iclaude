@@ -6,6 +6,8 @@
 
 [Local MCP server and operator runbook](iclaude-mcp/README.md)
 
+When icodex-mcp is available, [icodex-judge](.claude-isolated/skills/icodex-judge/SKILL.md) requests an independent read-only review of task results, plans, tests and audits. Claude verifies findings locally. Use `/icodex-judge` to request a review explicitly.
+
 ---
 
 ## What is iclaude

@@ -4,6 +4,10 @@
 
 English version: [../README.md](../README.md)
 
+[Локальный MCP-сервер и руководство по эксплуатации](../iclaude-mcp/README.md)
+
+Когда доступен icodex-mcp, навык [icodex-judge](../.claude-isolated/skills/icodex-judge/SKILL.md) запрашивает независимую оценку результатов задач, планов, тестов и аудита в режиме чтения. Claude проверяет замечания локально. Для явного вызова используйте `/icodex-judge`.
+
 ---
 
 ## Что такое iclaude
