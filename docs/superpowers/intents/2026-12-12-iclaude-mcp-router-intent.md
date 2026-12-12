@@ -9,6 +9,13 @@ review:
     consistency: {status: passed}
     alignment: {status: passed}
   findings: []
+result_check:
+  verdict: needs_work
+  source: intent
+  intent_hash: "d249b56629f8d470"
+  last_run: 2026-12-12
+  reviewed: true
+  docs_checked: true
 workflow:
   route: chain
   continuation: execute
