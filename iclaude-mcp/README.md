@@ -119,6 +119,21 @@ export CLAUDE_CONFIG_DIR="/absolute/path/to/iclaude/.claude-homes/<project>-<has
 .nvm-isolated/npm-global/bin/claude mcp get icodex
 ```
 
+## Delegate from an interactive Claude session
+
+The [icodex-agent skill](../.claude-isolated/skills/icodex-agent/SKILL.md) and its [activation rule](../.claude-isolated/CLAUDE.md) live in the shared isolated store.
+Each isolated home links to these assets. Keep the icodex MCP registration scoped to the authorized project.
+
+1. From the iclaude project, start the interactive launcher with `--router`.
+2. Check that the icodex MCP server is connected. Confirm that `/icodex-agent` appears once.
+3. Enter `/icodex-agent` followed by the task, permitted scope and expected result.
+4. For a smoke test, ask Codex to compute a sum in read-only mode without accessing files.
+5. Check the actual `icodex_run` result and compare it with Claude's answer. If the job is running, wait on its original ID.
+
+Authorized tasks can include implementation, test execution and documentation. Request write access explicitly for edits.
+Claude also uses a separate read-only assessment for task results, plans, tests and audits.
+The restricted iclaude MCP workers disable nested MCP calls.
+
 ## Verification and recovery
 
 1. Restart the client. Check that tools/list returns eight iclaude tools.
