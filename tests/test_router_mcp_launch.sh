@@ -14,6 +14,9 @@ detect_router() { return 0; }
 get_router_path() { printf '%s' "$TMP/ccr"; }
 mkdir -p "$TMP/store/mcp" "$TMP/nvm"
 cp "$ROOT/.claude-isolated/mcp/iwiki"*.json "$TMP/store/mcp/"
+cp "$ROOT/.claude-isolated/mcp/icodex.json" "$TMP/store/mcp/"
+ln -s /bin/true "$TMP/icodex"
+export PATH="$TMP:$PATH"
 cat > "$TMP/ccr" <<'SH'
 #!/usr/bin/env bash
 if [[ "$1" == -v ]]; then echo 'mock CCR'; exit 0; fi
@@ -46,6 +49,8 @@ args = pathlib.Path(capture).read_bytes().decode().rstrip('\0').split('\0')
 assert args == ['code'], args
 args = json.loads(pathlib.Path(capture + '.claude-args').read_text())
 expected = []
+if mode != 'worker':
+    expected += ['--mcp-config', f'{store}/mcp/icodex.json']
 if mode not in ('disabled', 'worker'):
     suffix = 'dual' if mode == 'dual' else 'remote'
     expected += ['--mcp-config', f'{store}/mcp/iwiki-{suffix}.json']

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "icodex": {
+      "command": "/bin/sh",
+      "args": ["-c", "exec icodex --mcp-server --allowed-root \"$PWD\""]
+    }
+  }
+}
