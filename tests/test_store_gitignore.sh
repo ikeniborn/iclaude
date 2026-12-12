@@ -42,6 +42,7 @@ ignored .claude-isolated/.claude-code-router/config.json
 # --- the published asset set stays publishable ---
 trackable .claude-isolated/settings.json
 trackable .claude-isolated/CLAUDE.md
+trackable .claude-isolated/AGENTS.md
 trackable .claude-isolated/router.json
 trackable .claude-isolated/router.json.example
 trackable .claude-isolated/plugins-manifest.json

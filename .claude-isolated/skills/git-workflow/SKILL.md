@@ -1,71 +1,73 @@
 ---
 name: git-workflow
-description: Git workflow for this environment — dev-<topic> branches, sibling worktrees, Conventional Commits, and PRs into the main branch. Use when creating a branch, committing, pushing, or opening a PR, or when the user says "commit", "create branch", "open PR", "fix commit message".
+description: Git workflow for this environment — dev-<topic> branches, sibling worktrees, Conventional Commits, and PR/MR integration. Use at topic start, after merge, before closure, when creating a branch, committing, pushing, or opening a PR, or when the user says "commit", "create branch", "open PR", "fix commit message".
 user-invocable: false
-# version: 3.0.0
+# version: 3.2.0
 # tags: git, branch, worktree, commit, conventional-commits, pull-request
 ---
 
 # Git Workflow
 
-Branch, commit and PR rules for this environment. The Branch Workflow section of
-`CLAUDE.md` is authoritative; this skill is its executable form. Never commit, merge or
-push directly to the main branch (`master` / `main` / `prod`) — every branch closes
-through a PR.
+Follow **Branch Workflow** in `AGENTS.md`. Never commit, merge or push directly to the base.
 
-## Mode 1 — create a branch
+## Mode 1 — start or resume a topic
 
-Preconditions, in order:
-
-1. **Topic.** One canonical `<topic>`: English, lowercase kebab-case, semantic. The same
-   slug is used for the branch suffix, the wiki task page and any chain/LoEn artifacts.
-   Derive it from an existing branch suffix when one exists and is not vague.
-2. **Base branch.** Default is the main branch. If the repository has long-lived branches
-   beyond `master` / `main` / `prod` (`dev`, `develop`, `staging`, `release/*`), ask which
-   one to branch from and which one the PR targets. Do not assume.
-3. **Worktree decision.** List existing `dev-*` branches first:
-   - none → create the branch in the main worktree, do not offer a worktree;
-   - one or more → ask whether to create a worktree for the new branch. Yes → sibling
-     worktree at `../<project>-<branch>`; no → create in place.
-
-Branch name is mandatory: `dev-<topic>`. No other pattern, no `_v2` suffixes — one topic,
-one branch. If the branch already exists and is checked out nowhere, attach it instead of
-creating a variant.
-
-In the main worktree:
+1. Resolve the canonical lowercase kebab-case topic from the task page.
+   At every Git topic start, including read-only work, create a sibling worktree without confirmation.
+   Apply this rule regardless of the number of existing branches.
+2. Default to the repository's main branch.
+   If other long-lived branches exist and the choice is unknown, ask for the base and PR/MR target.
+3. Identify the primary checkout from the first record below.
+   Run administration commands there, even when starting from another worktree.
 
 ```bash
-base="<base-branch>"
-branch="dev-<topic>"
-git fetch origin "$base"
-git switch -c "$branch" "origin/$base"
-git branch --show-current
+git worktree list --porcelain
 ```
-
-As a sibling worktree (atomic — never check the branch out first and add a worktree after):
 
 ```bash
 base="<base-branch>"
 branch="dev-<topic>"
 root="$(git rev-parse --show-toplevel)"
-project="$(basename "$root")"
-parent="$(dirname "$root")"
-git fetch origin "$base"
-git worktree add -b "$branch" "$parent/$project-$branch" "origin/$base"
+worktree="$(dirname "$root")/$(basename "$root")-$branch"
+git fetch origin --prune
+git branch --all --list "$branch" "remotes/origin/$branch"
+git worktree list --porcelain
 ```
 
-Attach an existing branch to its canonical worktree path:
+Stop on a failed fetch or an unavailable base.
+Check the task history and provider for the current branch generation before reusing a name.
+If the previous PR/MR merged, run Mode 4 on any remnants first.
+For a reopened topic, always create a fresh branch and worktree from the updated base.
+Never resume the merged checkout or reuse a previous merge as evidence for the new branch.
+
+For a new topic with a free branch name and path, create both atomically.
 
 ```bash
-branch="dev-<topic>"
-root="$(git rev-parse --show-toplevel)"
-project="$(basename "$root")"
-parent="$(dirname "$root")"
-git worktree add "$parent/$project-$branch" "$branch"
+git worktree add --no-track -b "$branch" "$worktree" "origin/$base"
 ```
 
-Uncommitted changes in the way → stop and report; the user commits or stashes. A missing
-base branch → stop and report. Verify with `git worktree list --porcelain` before working.
+For the same active unmerged topic, reuse its verified worktree.
+If the verified local branch lacks a worktree, attach it with the following command.
+
+```bash
+git worktree add "$worktree" "$branch"
+```
+
+If only the verified active remote branch exists, restore it in the sibling worktree.
+
+```bash
+git worktree add --track -b "$branch" "$worktree" "origin/$branch"
+```
+
+On conflicting ownership, another checkout, an occupied path or uncertain history, stop and report the conflict.
+Never fall back to in-place work.
+Before any topic work, verify the registered path and branch.
+Run all edits, tests, commits and review updates in this worktree only.
+
+```bash
+git worktree list --porcelain
+cd "$worktree" && test "$(git rev-parse --show-toplevel)" = "$worktree" && test "$(git branch --show-current)" = "$branch"
+```
 
 If worktrees created outside VS Code do not show up there, tell the user to enable
 detection in VS Code settings:
@@ -80,13 +82,13 @@ detection in VS Code settings:
 
 ## Mode 2 — commit and push
 
-Assumes the work is already on its `dev-<topic>` branch.
+Repeat the Mode 1 path and branch checks before staging. Stop on any mismatch.
 
 ```bash
 git branch --show-current      # must be dev-<topic>, never the main branch
 git status
+git add -- <files>
 git diff --staged
-git add <files>
 git commit -m "<message>"
 git push -u origin "$(git branch --show-current)"
 ```
@@ -111,85 +113,137 @@ of an older commit.
 Breaking changes: `!` after the type/scope **and** a `BREAKING CHANGE:` footer describing
 the migration.
 
-## Mode 3 — open a PR
+## Mode 3 — open a PR or MR
 
-Push first, then open the PR against the base branch agreed in Mode 1:
+After an authorized push, use the selected target and the repository's provider.
+Use only the applicable command.
 
 ```bash
-gh pr create --base "<base-branch>" --head "$(git branch --show-current)" \
-  --title "<type>: <summary>" --body "<body>"
+gh pr create --base "<target>" --head "$(git branch --show-current)" --title "<title>" --body "<body>"
 ```
 
-Body: what changed and why, how it was verified (commands and their result), and links to
-the task page / chain artifacts when they exist. Follow the repository's PR template when
-it has one.
+```bash
+glab mr create --target-branch "<target>" --source-branch "$(git branch --show-current)" --title "<title>" --description "<body>"
+```
 
-After the PR exists:
-
-- remove the branch's worktree if one was created — `git worktree remove "$parent/$project-$branch"` then `git worktree prune`;
-- the parent agent records the event on the wiki task page (see Task Log in `CLAUDE.md`);
-  this skill never writes the wiki itself.
+Follow the repository template. Include the reason, changes, verification and task links.
+Have the parent record the provider, request ID, source repository, branch, head SHA and target in the task ledger.
+Update the recorded SHA after review pushes.
+Keep the branch and worktree until the PR/MR has merged.
+Never merge locally or treat a closed, unmerged request as merged.
 
 ## Mode 4 — clean up merged branches
 
-Run this after a PR merges, and again whenever Mode 1 lists the existing `dev-*` branches —
-that listing already happens there, so the check costs nothing extra.
+After a confirmed merge, inspect the merged topic immediately.
+Before every topic closure, inspect all local and remote `dev-*` branches and all registered worktrees.
+Run from the primary checkout after leaving the topic directory.
 
-A branch is safe to delete only when **all four** conditions hold. Check them; never assume
-from the branch name or from the fact that a PR was opened:
-
-```bash
-base="<base-branch>"
-branch="dev-<topic>"
-git fetch origin "$base" --prune
-git branch --merged "origin/$base"
-git log --oneline "origin/$base..$branch"
-gh pr list --state open --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"'
-git -C "<worktree-path>" status --short
-```
-
-1. `git branch --merged origin/<base>` lists the branch — it is fully contained in the base.
-2. `git log origin/<base>..<branch>` prints nothing — no commit lives only on that branch.
-3. No open PR names it in `headRefName`.
-4. Its worktree, if one exists, reports no uncommitted or untracked work.
-
-Any condition failing → keep the branch and say which one failed. Never reach for
-`git branch -D` to get past a failing check; `-D` is only for a branch the user explicitly
-abandons.
-
-Delete worktree first — a branch checked out anywhere cannot be deleted:
+List local branches and worktrees once. Query each remote directly, including remotes with restricted fetch refspecs.
+If a query fails, report an incomplete sweep and defer deletion for affected candidates.
 
 ```bash
-branch="dev-<topic>"
-root="$(git rev-parse --show-toplevel)"
-project="$(basename "$root")"
-parent="$(dirname "$root")"
-git worktree remove "$parent/$project-$branch"
-git worktree prune
-git branch -d "$branch"
-git push origin --delete "$branch"
+git for-each-ref --format='%(refname) %(objectname)' 'refs/heads/dev-*'
+git worktree list --porcelain
+git remote
 ```
 
-The remote branch is often already gone: GitHub deletes the head branch on merge when the
-repository is configured that way, and `git fetch --prune` then drops the stale
-`origin/<branch>` ref. A `push --delete` answering `remote ref does not exist` means the
-cleanup already happened — that is success, not a failure to report.
+For each name returned by `git remote`, run this read-only check.
 
-Report what was deleted and what was kept with its reason. Never delete the base branch,
-and never delete a branch another session may still be working on.
+```bash
+remote="<remote-name>"
+git ls-remote --heads "$remote" 'refs/heads/dev-*'
+```
+
+Group candidates by source repository and full branch ref.
+Keep same-named branches from different repositories separate.
+Match a local branch to its recorded source using the ledger or verified upstream.
+If ownership is ambiguous, keep the branch and its worktree.
+Refresh the intended target from the verified target repository before checking merge evidence.
+
+1. Require a merged PR/MR for this repository, source branch, exact final head SHA and intended target.
+   Verify the current generation against the ledger or provider history.
+   Check all pages of open requests for the source branch.
+   Never rely on ancestry alone. A new branch can already be contained in the base.
+   For squash and rebase merges, verify the provider's integration commit in the fetched target.
+2. Require each existing local and remote tip to match the verified head SHA.
+   Protect base branches, active sessions, open requests and reused names.
+   If any evidence is missing or conflicting, retain the candidate and report why.
+3. Inspect the registered worktree path for that branch.
+   Protect the primary checkout, locked or missing worktrees and any tracked, untracked or ignored work.
+   Never remove an unrelated directory or use force to bypass a check.
+
+Reset the variables for each candidate. Substitute values from that candidate's verified records only.
+Use the short branch name and the final full head SHA from the merged PR/MR.
+Leave absent resources unset. Stop this candidate if any check fails.
+
+```bash
+unset branch head worktree remote
+branch="<dev-topic>"
+head="<merged-request-head-sha>"
+git check-ref-format "refs/heads/$branch"
+[[ "$branch" =~ ^dev-[a-z0-9]+(-[a-z0-9]+)*$ && "$head" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+```
+
+For a registered worktree, use the exact path paired with `refs/heads/$branch` in the inventory.
+Require empty status output before removal.
+
+```bash
+worktree="<registered-absolute-path>"
+test "$(git -C "$worktree" symbolic-ref HEAD)" = "refs/heads/$branch"
+test "$(git -C "$worktree" rev-parse HEAD)" = "$head"
+git -C "$worktree" status --porcelain --untracked-files=all --ignored
+```
+
+For a remote branch, select only the verified source remote.
+Require exactly one push URL matching the PR/MR source repository.
+Skip mirrors, unrelated remotes and destinations without deletion authority.
+
+```bash
+remote="<verified-source-remote>"
+git remote get-url --push --all "$remote"
+git ls-remote --heads "$remote" "refs/heads/$branch"
+```
+
+Recheck provider state and tip equality immediately before removal.
+Run the following steps separately. Skip absent resources. Stop this candidate on any failure.
+
+1. Remove only the verified clean worktree.
+
+```bash
+git worktree remove "${worktree:?}"
+```
+
+2. Check the inventory again. If any worktree still uses the branch, stop.
+   Delete the local ref only if its tip still matches.
+
+```bash
+git worktree list --porcelain
+git update-ref -d "refs/heads/${branch:?}" "${head:?}"
+```
+
+3. Delete only the verified remote ref with an explicit lease on its tip.
+
+```bash
+git push --force-with-lease="refs/heads/${branch:?}:${head:?}" "${remote:?}" ":refs/heads/${branch:?}"
+```
+
+Prune stale worktree metadata only after checking that no unrelated registration will be removed.
+Repeat the inventory to confirm deletions.
+Report removed, absent, retained and failed resources with reasons to the parent.
+Never delete a fresh or unmerged branch merely because the topic is closing.
 
 ## Safety rules
 
 ```yaml
 NEVER:
-  - commit, merge, or push directly to master/main/prod — PR only
+  - commit, merge, or push directly to master/main/prod — PR/MR only
   - force push a shared branch (--force-with-lease on your own branch only)
   - commit secrets or credentials (.env, keys, tokens)
   - use --no-verify
   - amend or rebase commits that are already pushed to a shared branch
   - create a branch outside the dev-<topic> pattern
   - create a worktree inside the repository root
-  - delete a branch that is unmerged, has an open PR, or has a dirty worktree
+  - delete a branch that is unmerged, has an open PR/MR, or has a dirty worktree
   - use git branch -D to bypass a failing merge check
 
 ALWAYS:
@@ -206,7 +260,8 @@ ALWAYS:
 
 ```bash
 git fetch origin master
-git switch -c dev-user-authentication origin/master
+git worktree add --no-track -b dev-user-authentication ../myproject-dev-user-authentication origin/master
+cd ../myproject-dev-user-authentication
 # … implement …
 git add app/api/auth.py app/services/jwt_service.py tests/test_auth.py
 git commit -m "feat(api): add user authentication endpoint
@@ -222,12 +277,12 @@ gh pr create --base master --head dev-user-authentication \
 
 ### Parallel work in a sibling worktree
 
-Another `dev-*` branch already exists, the user agreed to a worktree:
+Use a separate sibling for each topic.
 
 ```bash
 git fetch origin master
-git worktree add -b dev-sql-injection-fix ../myproject-dev-sql-injection-fix origin/master
-code --new-window ../myproject-dev-sql-injection-fix
+git worktree add --no-track -b dev-sql-injection-fix ../myproject-dev-sql-injection-fix origin/master
+cd ../myproject-dev-sql-injection-fix
 ```
 
 ```bash
@@ -256,6 +311,10 @@ Co-Authored-By: <harness co-author line>"
 ```
 
 ## Changelog
+
+### 3.2.0
+
+- Require sibling worktrees, PR/MR integration and verified cleanup after merge and before closure.
 
 ### 3.1.0
 
