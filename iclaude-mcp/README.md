@@ -123,8 +123,8 @@ export CLAUDE_CONFIG_DIR="/absolute/path/to/iclaude/.claude-homes/<project>-<has
 
 1. Restart the client. Check that tools/list returns eight iclaude tools.
 2. Call iclaude_status. Check the executable and routing flags.
-3. In an empty allowed directory, ask iclaude_run to reply with MCP_OK. Check each route separately.
-4. If direct login is required, complete interactive iclaude onboarding in the installed checkout.
+3. In an empty allowed directory, ask iclaude_run to reply with MCP_OK. For a routed deployment, omit the per-call router option and confirm that the result reports `router: true`.
+4. Skip direct login for a CCR deployment. If you later enable direct subscription calls, complete interactive iclaude onboarding first.
 5. If CCR fails, check router.json, provider availability and CCR installation. Keep credentials outside tracked files.
 6. If a job is still running, wait or cancel it by ID.
 7. For rollback, stop the clients. Remove only the new server entries. Restore a backup only if no later edits would be lost.

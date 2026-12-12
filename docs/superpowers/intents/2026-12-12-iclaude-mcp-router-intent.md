@@ -1,6 +1,6 @@
 ---
 review:
-  intent_hash: "d249b56629f8d470"
+  intent_hash: "4ea0374a51f450c9"
   last_run: 2026-12-12
   phases:
     structure: {status: passed}
@@ -10,9 +10,9 @@ review:
     alignment: {status: passed}
   findings: []
 result_check:
-  verdict: needs_work
+  verdict: OK
   source: intent
-  intent_hash: "d249b56629f8d470"
+  intent_hash: "4ea0374a51f450c9"
   last_run: 2026-12-12
   reviewed: true
   docs_checked: true
@@ -26,13 +26,13 @@ workflow:
 **Status:** approved
 
 ## Objective
-Give local MCP clients access to isolated Claude Code through iclaude, including the existing CLI router.
+Give local MCP clients access to isolated Claude Code through iclaude, using CCR for the current deployment. The user deferred direct login and direct live verification.
 
 ## Desired Outcomes
 - Clients can initialize over stdio and authenticated loopback Streamable HTTP and list the same tools.
 - Users can run prompts, review code, list models and sessions, resume a session and inspect status.
 - Users can start background jobs, check them, wait for results and cancel them.
-- Users can select direct Claude or CCR per call. The CLI accepts --router with --mcp-server.
+- Installed clients use CCR without a per-call override. The CLI accepts --router with --mcp-server. Keep per-call route selection available.
 - Antigravity globally and all existing and new icodex project homes can discover iclaude. The iclaude project can discover icodex-mcp.
 - Operators can reproduce setup, verification and recovery from the runbook.
 
@@ -48,7 +48,7 @@ Give local MCP clients access to isolated Claude Code through iclaude, including
 ## Constraints
 ### Steering
 - Follow the icodex MCP runbook and adapt the tools to Claude Code.
-- Use small live probes without project data.
+- Use only small CCR live probes without project data for current acceptance.
 ### Hard
 - Default the installed clients to CCR and read-only access. Require explicit workspace writes. Exclude shell tools.
 - Restrict configured working directories to projects under ~/Documents/Project.
@@ -63,5 +63,5 @@ Give local MCP clients access to isolated Claude Code through iclaude, including
 
 ## Stop Rules
 - Halt if: configuration conflicts or backup failure prevent a safe update.
-- Escalate if: either route needs new credentials or broader permissions.
-- Done when: both transports expose the tools, direct and routed probes return model results, job controls work and all named clients resolve their registrations.
+- Escalate if: CCR needs new credentials or broader permissions.
+- Done when: both transports expose the tools, the registered client command returns a model result through CCR, job controls work and all named clients resolve their registrations.
