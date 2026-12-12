@@ -1,6 +1,6 @@
 ---
 review:
-  intent_hash: "4ea0374a51f450c9"
+  intent_hash: "062efeb5a1dcbccb"
   last_run: 2026-12-12
   phases:
     structure: {status: passed}
@@ -9,13 +9,6 @@ review:
     consistency: {status: passed}
     alignment: {status: passed}
   findings: []
-result_check:
-  verdict: OK
-  source: intent
-  intent_hash: "4ea0374a51f450c9"
-  last_run: 2026-12-12
-  reviewed: true
-  docs_checked: true
 workflow:
   route: chain
   continuation: execute
@@ -31,6 +24,9 @@ Give local MCP clients access to isolated Claude Code through iclaude, using CCR
 ## Desired Outcomes
 - Clients can initialize over stdio and authenticated loopback Streamable HTTP and list the same tools.
 - Users can run prompts, review code, list models and sessions, resume a session and inspect status.
+- Clients can discover supported reasoning effort levels for each model and route. Preserve the existing model lists.
+- Users can request reasoning_effort on runs and reviews. Reject unverified combinations before starting a job.
+- Forward a supported level to Claude Code. Preserve existing behavior when the request omits the level.
 - Users can start background jobs, check them, wait for results and cancel them.
 - Installed clients use CCR without a per-call override. The CLI accepts --router with --mcp-server. Keep per-call route selection available.
 - Antigravity globally and all existing and new icodex project homes can discover iclaude. The iclaude project can discover icodex-mcp.
@@ -39,6 +35,7 @@ Give local MCP clients access to isolated Claude Code through iclaude, using CCR
 ## Health Metrics
 - Emit zero non-protocol stdout lines on stdio and zero secret values in diagnostics.
 - Preserve existing client settings and pass ordinary CLI, CCR and iwiki regression checks.
+- Accept zero silent effort downgrades in the supported model and route matrix. Verify native forwarding with a local endpoint.
 - Allow zero recursive MCP launches and zero silent fallbacks from requested CCR to direct Claude.
 
 ## Strategic Context
