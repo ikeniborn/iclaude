@@ -4,6 +4,10 @@
 
 Русская версия: [docs/README.ru.md](docs/README.ru.md)
 
+[Local MCP server and operator runbook](iclaude-mcp/README.md)
+
+Use `/icodex-agent <task>` to delegate work to Codex through icodex-mcp. The [shared isolated skill](.claude-isolated/skills/icodex-agent/SKILL.md) supports any authorized task within server permissions. When connected, Claude also requests an independent read-only assessment of task results, plans, tests and audits.
+
 ---
 
 ## What is iclaude

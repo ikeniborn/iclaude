@@ -706,6 +706,12 @@ Validation state comes from frontmatter written by the `check-chain` skill.
 
 ## Execution Safeguards
 
+When icodex-mcp is available, use the `icodex-agent` skill through the Skill tool for delegated work.
+Assign any authorized task within the server's permissions. Keep the requested scope and verify the result.
+Before presenting conclusions, use the skill for independent read-only assessment of task results, plans, test evidence and audit findings.
+Combine overlapping checks for unchanged evidence. Preserve human approvals and required local verification.
+If the server is unavailable, state the limitation and continue authorized local checks.
+
 Preserve user approval requirements for destructive actions, external actions, and scope changes.
 Delegate only when explicit ownership and verification justify the coordination cost.
 Delegation does not bypass approval requirements.
