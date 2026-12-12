@@ -1,0 +1,60 @@
+---
+review:
+  intent_hash: "d249b56629f8d470"
+  last_run: 2026-12-12
+  phases:
+    structure: {status: passed}
+    completeness: {status: passed}
+    clarity: {status: passed}
+    consistency: {status: passed}
+    alignment: {status: passed}
+  findings: []
+workflow:
+  route: chain
+  continuation: execute
+---
+# Intent: iclaude-mcp-router
+
+**Date:** 2026-12-12
+**Status:** approved
+
+## Objective
+Give local MCP clients access to isolated Claude Code through iclaude, including the existing CLI router.
+
+## Desired Outcomes
+- Clients can initialize over stdio and authenticated loopback Streamable HTTP and list the same tools.
+- Users can run prompts, review code, list models and sessions, resume a session and inspect status.
+- Users can start background jobs, check them, wait for results and cancel them.
+- Users can select direct Claude or CCR per call. The CLI accepts --router with --mcp-server.
+- Antigravity globally and all existing and new icodex project homes can discover iclaude. The iclaude project can discover icodex-mcp.
+- Operators can reproduce setup, verification and recovery from the runbook.
+
+## Health Metrics
+- Emit zero non-protocol stdout lines on stdio and zero secret values in diagnostics.
+- Preserve existing client settings and pass ordinary CLI, CCR and iwiki regression checks.
+- Allow zero recursive MCP launches and zero silent fallbacks from requested CCR to direct Claude.
+
+## Strategic Context
+- Interacts with: iclaude, Claude Code, CCR, Antigravity, icodex and its project homes.
+- Priority trade-off: prefer isolation and configuration integrity over startup speed.
+
+## Constraints
+### Steering
+- Follow the icodex MCP runbook and adapt the tools to Claude Code.
+- Use small live probes without project data.
+### Hard
+- Default the installed clients to CCR and read-only access. Require explicit workspace writes. Exclude shell tools.
+- Restrict configured working directories to projects under ~/Documents/Project.
+- Back up client configuration before changes. Preserve unrelated entries.
+- Keep secrets out of the repository. Do not publish changes or replace credentials.
+
+## Autonomy Zones
+- Full autonomy (reversible, low risk): local code, tests, documentation and isolated verification.
+- Guarded (log + confidence threshold): install the local launch command and update the named clients only after backup and conflict checks.
+- Proposal-first (needs approval): widen access or change existing conflicting settings.
+- No autonomy (human only): credential replacement and publication.
+
+## Stop Rules
+- Halt if: configuration conflicts or backup failure prevent a safe update.
+- Escalate if: either route needs new credentials or broader permissions.
+- Done when: both transports expose the tools, direct and routed probes return model results, job controls work and all named clients resolve their registrations.
