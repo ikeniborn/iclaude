@@ -225,6 +225,16 @@
             "command": "python3 \"$CLAUDE_CONFIG_DIR/hooks/chain-gate.py\""
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash|Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_CONFIG_DIR/hooks/loen-dispatch.py\"",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -234,6 +244,16 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_CONFIG_DIR/hooks/chain-gate.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_CONFIG_DIR/hooks/loen-dispatch.py\"",
+            "timeout": 30
           }
         ]
       }
@@ -277,6 +297,16 @@
             "command": "node \"$CLAUDE_CONFIG_DIR/hooks/caveman-stats-stop.js\""
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_CONFIG_DIR/hooks/loen-dispatch.py\"",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "SessionEnd": [
@@ -302,8 +332,8 @@
   "enabledPlugins": {
     "pyright-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "superpowers@claude-plugins-official": true,
-    "loen@iclaude": true,
+    "superpowers@claude-plugins-official": false,
+    "loen@iclaude": false,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true
   },

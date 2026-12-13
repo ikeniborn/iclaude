@@ -153,6 +153,10 @@ launch_claude() {
     local skip_isolated="${1:-false}"
     shift  # Remove first argument, rest are Claude args
 
+    if [[ "$skip_isolated" == false ]]; then
+        python3 "${BASH_SOURCE[0]%/*}/../../.claude-isolated/hooks/loen-dispatch.py" --probe || return 2
+    fi
+
     # Unset CHROME_DESKTOP so Claude Code correctly identifies Chrome as the browser.
     # VS Code sets CHROME_DESKTOP=code.desktop in its terminal environment, which
     # confuses the Claude-in-Chrome extension into opening Yandex or wrong browser.
