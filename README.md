@@ -20,11 +20,23 @@ Claude Code is Anthropic's official CLI for working with the AI assistant direct
 
 ## Workflow boundaries
 
-Project policy selects `direct`, `chain`, or `loen` before applying Superpowers skills.
-Superpowers 6.3.0's `Spike`, `Bounded`, and `Architectural` paths do not replace these
-routes. `direct` and `chain/execute` skip brainstorming and reuse authorization for
-unchanged scope. `chain/full` enters `Architectural` without repeating path selection;
-its spec/plan checks and approvals remain required. LoEn keeps its own lifecycle.
+Workflow routing has two recommended entries: `direct` and `chain`.
+Use direct for bounded work. Chain requires approval and a checked intent.
+After intent validation, `execute` is the default; `full` needs both a design-risk category and a named unresolved design decision.
+Only full loads design and planning procedures. Use `git-workflow` to finish a chain.
+It verifies the result against the current intent for execute or the linked plan for full.
+
+The launcher disables global Superpowers and LoEn registration. Ten local Superpowers
+entry points keep debugging, tests, verification and reviews available on demand.
+Delegation requires explicit authorization. A user-owned skill collision requires review.
+Resolve the conflicting path without deleting user content. Restart the launcher after correction.
+
+IDD->SDD/Superpowers and LoEn are separate workflow systems.
+Use `loop-start` to request a new loop or a named procedure such as `loop-status`.
+The harness reads native resources on demand. A restart restores checks for an active
+topic without launching a stage. A completed workspace alone stays inactive.
+Operating a LoEn loop does not require `fix-intent`, `superpowers:*`, or `check-chain`.
+
 Project instructions do not prescribe models, reasoning levels, or model-switch confirmations.
 The shared [CLAUDE.md](.claude-isolated/CLAUDE.md) defines the complete routing policy.
 Its common policy follows icodex AGENTS.md, with Claude tool and worktree adaptations.
@@ -412,25 +424,17 @@ Details: [docs/functions/CAVEMAN.md](docs/functions/CAVEMAN.md).
 
 The `loen` plugin (`plugin/loen/`, marketplace `iclaude`) runs one bounded engineering task as a stage-oriented durable-topic loop: state lives in seven numbered artifacts under `docs/loen/<topic>/` (never in chat), a single human approval gate arms the `loop.yaml` contract, the autonomous `loop-run` orchestrator drives `Act → Check → Reflect`, and an independent `verifier` subagent judges each iteration.
 
-```bash
-# In a session — thin configurators (set the mode, delegate to the pipeline):
-/loen:loop-delivery <task>              # deliver one bounded change
-/loen:loop-repair <failure description> # repair: reproduce → isolate → minimal fix → regression test
-/loen:loop-autoresearch <goal metric>   # research: fixed eval, kept/reverted experiments
-/loen:loop-review <diff|branch|PR>      # review with recorded findings and disposition
-# Pipeline and cross-cutting:
-/loen:loop-start <topic>                # bootstrap the topic and hold the one approval gate
-/loen:loop-run                          # autonomous act → check → reflect to 7_result.md/handoff.md
-/loen:loop-status                       # read-only topic summary from disk
-/loen:audit plan|act|check|result       # manual stage re-validation (mode-aware)
-/loen:governance [--triage]             # cross-topic dashboard docs/loen/governance.html; --triage only suggests actions
-```
+In the isolated session, request `/loop-start` with a topic and the desired operation.
+For example, ask it to start delivery for `repair-cache`, then request `loop-status`
+or `loop-run` for the same topic. Keep the plan approval gate.
+Names such as `loen:loop-run` in plugin documentation identify native procedures.
+The isolated harness resolves them through the local entry point.
 
-**Artifacts:** `docs/loen/<topic>/` — `1_goal.md … 7_result.md`, `loop.yaml` (contract), `attempts.jsonl` (iteration log), `audit.html`, `evidence/`, plus the `docs/loen/current` pointer file. Missing file = missing state: a resume reads the disk, never the conversation. Six specialized hooks (`loop-gate`, `scope-guard`, `tool-guard`, `permission-guard`, `audit-writer`, `evidence-gate`), graded by `LOEN_MODE`, enforce the contract; without a `loop.yaml` (or once `status` is no longer `active`) they are inert.
+**Artifacts:** `docs/loen/<topic>/` — `1_goal.md … 7_result.md`, `loop.yaml` (contract), `attempts.jsonl` (iteration log), `audit.html`, `evidence/`, plus the `docs/loen/current` pointer file. Missing file = missing state: a resume reads the disk, never the conversation. Six specialized hooks (`loop-gate`, `scope-guard`, `tool-guard`, `permission-guard`, `audit-writer`, `evidence-gate`), graded by `LOEN_MODE`, enforce the contract; after the closing edit, the Stop hook checks evidence before releasing protection.
 
 **Verifier isolation (opt-in):** `verifier_isolation: microvm` in `loop.yaml` — the verifier runs headless inside a Firecracker microVM over a disposable tree snapshot (no write channel to the host). Requires the microVM to be installed (`./iclaude.sh --install-microvm`); default is `subagent`. See [docs/functions/MICROVM.md](docs/functions/MICROVM.md).
 
-**Governance (cross-run):** `/loen:governance` builds the `docs/loen/governance.html` dashboard with the deterministic offline `loen_stats.py` aggregator (success rate, keep/revert, stop reasons, error taxonomy from REJECT verdicts, protected-path alerts, layout drift; cost/tokens and latency/VRAM are explicitly n/a, nothing invented). Everything is local: no network and no LLM in aggregation; `--triage` only suggests next actions — a human runs them.
+**Governance (cross-run):** The `governance` procedure builds the `docs/loen/governance.html` dashboard with the deterministic offline `loen_stats.py` aggregator (success rate, keep/revert, stop reasons, error taxonomy from REJECT verdicts, protected-path alerts, layout drift; cost/tokens and latency/VRAM are explicitly n/a, nothing invented). Everything is local: no network and no LLM in aggregation; `--triage` only suggests next actions — a human runs them.
 
 Details: [docs/functions/LOEN.md](docs/functions/LOEN.md).
 

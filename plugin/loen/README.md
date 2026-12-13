@@ -65,15 +65,16 @@ Without a `loop.yaml` the plugin is inert.
 3. **Terminate.** `7_result.md` (Done) or `handoff.md` (human decision). The Stop hook blocks
    a "done" claim without `5_check` + `7_result` + a verifier verdict + evidence.
 
-## Install
+## Use with iclaude
 
-The plugin ships inside the iclaude repo (`plugin/loen/`), registered in the `iclaude`
-marketplace (a `directory` source). Enable it at user scope:
-
-```bash
-claude plugin marketplace add /path/to/iclaude
-claude plugin install loen@iclaude
-```
+Keep the global plugin disabled. The isolated launcher supplies `/loop-start`.
+Request the topic and native procedure through that entry. The namespaced examples
+describe the standalone plugin. The dispatcher loads the same resources locally.
+Active loops resume enforcement without stage execution. Completed history alone is inert.
+The default active level is `enforce`. Explicit `off` conflicts with an active loop or a new start.
+If selection is ambiguous, inspect the current pointer and policies before retrying.
+Write evidence before setting `status: done`. Resolve missing evidence before retrying Stop.
+Preserve existing attempts and the pending check during recovery.
 
 Requirements: Claude Code with plugin support, `python3` (all scripts/hooks are stdlib-only),
 `git`, `bash`. Optional microVM isolation additionally needs the iclaude Firecracker setup
