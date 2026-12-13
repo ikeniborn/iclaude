@@ -2,7 +2,11 @@
   "mcpServers": {
     "icodex": {
       "command": "/bin/sh",
-      "args": ["-c", "exec icodex --mcp-server --allowed-root \"$PWD\""]
+      "args": ["-c", "exec icodex --mcp-server --default-timeout 60 --allowed-root \"$PWD\""],
+      "env": {
+        "ICODEX_MCP_MAX_WAIT_TIMEOUT": "150",
+        "ICODEX_MCP_HEARTBEAT_INTERVAL": "10"
+      }
     }
   }
 }

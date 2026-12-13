@@ -24,6 +24,15 @@ The server uses stdio by default. Without an explicit root it accepts the startu
 Repeat `--allowed-root` to allow multiple trees. Pass an absolute `cwd` if the client starts outside the allowed tree.
 Use `--max-sandbox read-only` to prohibit edits for every call.
 
+### Timeouts, heartbeats, and debug logging
+
+| Flag | Environment variable | Default | Purpose |
+| --- | --- | --- | --- |
+| `--default-timeout` | `ICLAUDE_MCP_DEFAULT_TIMEOUT` | `120` | Default sync/wait timeout in seconds before returning a running `job_id`. |
+| `--max-wait-timeout` | `ICLAUDE_MCP_MAX_WAIT_TIMEOUT` | `150` | Server ceiling for per-call `timeout_seconds`. Higher values are soft-clamped with `timeout_clamped: true`. |
+| `--heartbeat-interval` | `ICLAUDE_MCP_HEARTBEAT_INTERVAL` | `10` | Interval in seconds for per-waiter `notifications/progress` heartbeats (`0` disables). |
+| — | `ICLAUDE_MCP_DEBUG_PROTOCOL` | unset | Set to `1` to emit redacted JSON-RPC metadata diagnostics to `stderr` only (`stdout` remains strict JSON-RPC). |
+
 For Streamable HTTP, supply a private bearer token through the environment. Keep the token out of command arguments and logs.
 
 ```bash
@@ -44,9 +53,9 @@ Use separate server processes for different trust boundaries.
 | `iclaude_review` | Name the files in `prompt` or include a diff. The review is read-only. It accepts run options except sandbox and session ID. |
 | `iclaude_sessions` | List successful sessions for `cwd` in this server process. Resume with the same directory and route. |
 | `iclaude_list_models` | Return `aliases`, `router_models` and per-route effort support in `models`. Availability depends on the provider. |
-| `iclaude_status` | Check installed binaries, server defaults and active job count. This check makes no model request. |
-| `iclaude_job_status` | Pass `job_id` for one result. Omit it for recent IDs and states. |
-| `iclaude_job_wait` | Wait for `job_id` with an optional `timeout_seconds`. |
+| `iclaude_status` | Check installed binaries, server defaults (`default_timeout_seconds`, `max_wait_timeout_seconds`, `heartbeat_interval_seconds`), and active job count. This check makes no model request. |
+| `iclaude_job_status` | Pass `job_id` for one result and its activity telemetry. Omit it for recent IDs, states, and telemetry. |
+| `iclaude_job_wait` | Wait for `job_id` with an optional `timeout_seconds` (soft-clamped to `--max-wait-timeout`). Emits per-waiter heartbeats when `_meta.progressToken` is supplied. |
 | `iclaude_job_cancel` | Stop the process group for `job_id`. Cancellation cannot reverse file edits. |
 
 Example arguments for a routed run follow.
@@ -57,10 +66,23 @@ Example arguments for a routed run follow.
 
 Set `router` to false for direct Claude. Omit it to inherit the launch flag.
 The worker passes a true selection through the existing iclaude CLI flag. Missing CCR causes a tool error.
-The default wait is 120 seconds. Set a positive wait up to 3600 seconds.
-A timeout returns a running job ID. Use job_wait again to retrieve the result.
+The default wait is 120 seconds (`--default-timeout`), soft-clamped to `--max-wait-timeout` (default 150 seconds) so calls promote cleanly to `status: "running"` before a 180-second MCP client RPC timeout.
+A timeout returns a running job ID. Use `iclaude_job_wait` again to retrieve the result without launching a duplicate job.
 Successful requests return `final_text`, `session_id`, `router`, `status` and `job_id`.
 The server retains up to 32 jobs and runs four workers concurrently. Restarting clears the registry.
+
+### Activity telemetry and notifications
+
+Every snapshot from `iclaude_run`, `iclaude_review`, `iclaude_job_status`, and `iclaude_job_wait` includes additive activity telemetry alongside the existing keys:
+
+- `phase`: `queued` (waiting for a worker slot), `starting`, `running`, `reviewing`, `completed`, `failed`, or `cancelled`.
+- `elapsed_seconds`, `progress_count`, `last_activity_at`, `seconds_since_last_activity`, `last_progress_message`, `recent_activity` (ring buffer capped at 10 entries), `worker_alive`, `partial_text`.
+- `effective_timeout_seconds` and `timeout_clamped` (indicating whether the server clamped the requested wait to `--max-wait-timeout`).
+
+Terminal states (`completed`, `failed`, `cancelled`) are immutable: late activity updates never overwrite a finished `status` or `phase`.
+When a caller supplies `_meta.progressToken`, each active waiter receives periodic `notifications/progress` heartbeats every `--heartbeat-interval` seconds on its own stream without broadcasting across other concurrent waiters and without resetting `last_activity_at`.
+The server advertises `"logging": {}` in `initialize`, accepts `logging/setLevel` (rejecting unsupported levels with `-32602`), and emits throttled `info`-level `notifications/message` updates on phase transitions.
+All progress notifications, log notifications, telemetry strings, and `ICLAUDE_MCP_DEBUG_PROTOCOL=1` stderr diagnostics pass through secret redaction.
 
 ## Choose reasoning effort
 
@@ -91,8 +113,11 @@ For a native Claude session with an existing login, use a native model and selec
 ## Architecture and access
 
 The entrypoint starts Python before normal CLI bootstrap. Only JSON-RPC goes to MCP stdout.
-The stdio, HTTP and loopback checks adapt the sibling icodex-mcp implementation at icodex revision 04f07da.
-Each job launches a separate iclaude process with the prompt on stdin. The server extracts the Claude JSON result and discards launcher logs.
+The stdio, HTTP, protocol telemetry, and loopback checks follow the hardened sibling `icodex-mcp` design.
+Each job launches a separate iclaude process with the prompt on stdin. The server reads child output incrementally to update `last_activity_at` and `worker_alive`, extracts the Claude JSON result, and discards launcher logs.
+On cancellation (`iclaude_job_cancel` or MCP `notifications/cancelled`), the worker sends `SIGTERM` to the child process group and escalates to `SIGKILL` only if the process has not exited after a brief grace window.
+On stdio, `BrokenPipeError` or closed stdout cancels active request handlers immediately (including during post-EOF task drain), while a clean stdin EOF with stdout still open drains in-flight requests normally.
+On Streamable HTTP SSE, a client disconnect detaches the SSE handler promptly without cancelling background jobs; clients can reconnect and inspect or await the same `job_id`.
 Workers use per-project homes under `.claude-homes/_mcp/`. They use the existing authentication policy and proxy configuration.
 The worker suppresses wrapper-added search and iwiki servers, Chrome and permission bypass.
 It uses restricted mode, strict MCP configuration and a tool allowlist.
@@ -105,11 +130,34 @@ Use trusted workspaces. File contents, prompts and model responses can contain s
 Back up existing client files. If a server name already exists, compare its command before editing.
 Use an absolute executable path that will remain available after branch cleanup.
 
-For global Antigravity registration, use its CLI.
+For global Antigravity registration, align server timeouts below Antigravity's 180-second RPC timeout (`--default-timeout 60`, `ICLAUDE_MCP_MAX_WAIT_TIMEOUT=150`, `ICLAUDE_MCP_HEARTBEAT_INTERVAL=10`, and `timeoutSeconds: 180`).
 
 ```bash
-agy mcp add iclaude -- "$HOME/.local/bin/iclaude" --mcp-server --router --allowed-root "$HOME/Documents/Project"
+agy mcp add iclaude -- "$HOME/.local/bin/iclaude" --mcp-server --router --default-timeout 60 --max-wait-timeout 150 --heartbeat-interval 10 --allowed-root "$HOME/Documents/Project"
 agy mcp list
+```
+
+Equivalent `~/.gemini/antigravity/mcp_config.json` entry:
+
+```json
+{
+  "mcpServers": {
+    "iclaude": {
+      "command": "/absolute/path/to/iclaude",
+      "args": [
+        "--mcp-server",
+        "--router",
+        "--default-timeout", "60",
+        "--allowed-root", "/absolute/project/root"
+      ],
+      "env": {
+        "ICLAUDE_MCP_MAX_WAIT_TIMEOUT": "150",
+        "ICLAUDE_MCP_HEARTBEAT_INTERVAL": "10"
+      },
+      "timeoutSeconds": 180
+    }
+  }
+}
 ```
 
 For icodex, append this table outside managed regions in each selected project home configuration and in the template for future homes.
@@ -118,7 +166,7 @@ Replace both sample paths. The template is `.codex-isolated/config.toml`. Existi
 ```toml
 [mcp_servers.iclaude]
 command = "/absolute/path/to/iclaude"
-args = ["--mcp-server", "--router", "--allowed-root", "/absolute/project/root"]
+args = ["--mcp-server", "--router", "--default-timeout", "60", "--max-wait-timeout", "150", "--allowed-root", "/absolute/project/root"]
 tool_timeout_sec = 180
 ```
 
@@ -167,9 +215,10 @@ The restricted iclaude MCP workers disable nested MCP calls.
 3. In an empty allowed directory, ask iclaude_run to reply with MCP_OK. For a routed deployment, omit the per-call router option and confirm that the result reports `router: true`.
 4. Skip direct login for a CCR deployment. If you later enable direct subscription calls, complete interactive iclaude onboarding first.
 5. If CCR fails, check router.json, provider availability and CCR installation. Keep credentials outside tracked files.
-6. If a job is still running, wait or cancel it by ID.
-7. For rollback, stop the clients. Remove only the new server entries. Restore a backup only if no later edits would be lost.
-8. Restart the clients. Verify their prior server lists.
+6. If a job is still running, inspect `phase`, `seconds_since_last_activity`, `recent_activity`, and `worker_alive` with `iclaude_job_status` before assuming a stall, then continue with `iclaude_job_wait` or stop it with `iclaude_job_cancel`.
+7. Set `ICLAUDE_MCP_DEBUG_PROTOCOL=1` in the server environment when diagnosing client protocol or timeout issues; redacted metadata logs go to `stderr` only.
+8. For rollback, stop the clients. Remove only the new server entries. Restore a backup only if no later edits would be lost.
+9. Restart the clients. Verify their prior server lists.
 
 Run the deterministic checks from the branch root.
 
