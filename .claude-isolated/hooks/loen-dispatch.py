@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -121,7 +122,7 @@ def remember(path, record):
     Path(f.name).replace(path)
 
 
-def dispatch(work, root, args, event):
+def dispatch(work, root, args, event, origin=None):
     state, topic = resolve_state(root)
     if state == "ambiguous":
         raise ValueError(f"resolve ambiguous loop selection in {root}")
@@ -180,9 +181,75 @@ def dispatch(work, root, args, event):
     if refused:
         raise ValueError(f"native {name} refused for {topic}")
     if mutation:
-        remember(pending, dict(worktree=str(work), root=str(root), topic=topic, session=session))
+        remember(pending, dict(worktree=str(work), root=str(root), topic=topic,
+                               session=session, origin=str(origin or work)))
     elif name == "Stop" and record:
         pending.unlink()
+
+
+def check_start(command):
+    """Only recognize a standalone bootstrap. Never execute the supplied command."""
+    if not re.search(r"""loen-dispatch[.]py["']?\s+["']?--start\b""", command):
+        return
+    message = "run LoEn --start as a standalone command"
+    if any(token in command.strip() for token in ("\n", "\r", "`", "$(")):
+        raise ValueError(message)
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    args = list(lexer)
+    if (len(args) < 4 or args[0] != "python3" or args[2] != "--start"
+            or any(re.fullmatch(r"[();<>|&]+", token) for token in args)):
+        raise ValueError(message)
+    path = args[1].replace("$CLAUDE_CONFIG_DIR/", str(HOME) + "/")
+    if Path(path).resolve() not in (Path(__file__).resolve(),
+                                    (HOME / "hooks/loen-dispatch.py").resolve()):
+        raise ValueError(message)
+
+
+def worktree(path, fallback):
+    return next((p for p in (path, *path.parents) if (p / ".git").exists()), fallback)
+
+
+def event_worktrees(event, origin, cwd):
+    """Resolve the actual edit or command target before testing loop activity."""
+    if event.get("hook_event_name") == "Stop":
+        yield origin
+        # A client can keep its original cwd after editing a sibling worktree.
+        session = event.get("session_id") or event.get("thread_id")
+        for path in (HOME / "loen-pending").glob("?" * 64):
+            record = json.loads(path.read_text())
+            target = Path(record["worktree"])
+            if (target != origin and record.get("origin") == str(origin)
+                    and record["session"] in (None, session)):
+                if path.name != hashlib.sha256(str(target).encode()).hexdigest():
+                    raise ValueError("pending workspace mismatch")
+                yield target
+        return
+    tool = event.get("tool_name")
+    params = event.get("tool_input", {})
+    if isinstance(params, str):
+        params = event["tool_input"] = {"input": params}
+    directory = (cwd / (params.get("workdir") or ".")).resolve()
+    work = worktree(directory, directory if params.get("workdir") else origin)
+    if tool == "Bash":
+        command = params.get("command") or params.get("cmd") or params.get("input") or ""
+        if isinstance(command, list):
+            command = command[-1] if "-c" in command or "-lc" in command else shlex.join(command)
+        if event.get("hook_event_name") == "PreToolUse":
+            check_start(command)
+        params["command"] = command
+    targets = set()
+
+    def absolute(value):
+        path = (directory / value).resolve()
+        targets.add(worktree(path.parent, work))
+        return str(path)
+
+    if tool in ("Write", "Edit", "MultiEdit"):
+        name = params.get("file_path") or params.get("path")
+        if name:
+            params["file_path"] = absolute(name)
+    yield from targets or {work}
 
 
 def main():
@@ -199,10 +266,11 @@ def main():
             print(PLUGIN)
             return 0
         event = {} if args.probe or args.start is not None else json.load(sys.stdin)
-        work = Path(event.get("cwd") or work).resolve()
-        work = next((p for p in (work, *work.parents) if (p / ".git").exists()), work)
-        root = (work / os.environ.get("LOEN_ARTIFACT_ROOT", "docs/loen")).resolve()
-        dispatch(work, root, args, event)
+        cwd = Path(event.get("cwd") or work).resolve()
+        origin = worktree(cwd, cwd)
+        for work in event_worktrees(event, origin, cwd):
+            root = (work / os.environ.get("LOEN_ARTIFACT_ROOT", "docs/loen")).resolve()
+            dispatch(work, root, args, event, origin)
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError, RuntimeError) as error:
         print(f"LoEn {work}: {error}", file=sys.stderr)

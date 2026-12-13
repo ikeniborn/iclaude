@@ -35,6 +35,7 @@ import os
 import glob
 import time
 import subprocess
+from pathlib import Path
 import fnmatch
 import re
 
@@ -391,6 +392,21 @@ def require_full(skill, sid):
 
 def handle_skill(data, sid):
     skill = normalize_skill((data.get("tool_input") or {}).get("skill", ""))
+    # A private home may retain local skill directories. Refuse only the
+    # affected managed procedure when the entry or its payload is shadowed.
+    home = os.environ.get("CLAUDE_CONFIG_DIR")
+    if home and re.fullmatch(r"[a-z0-9-]+", skill):
+        store = Path(__file__).resolve().parents[1] / "skills"
+        payload = Path("_shared/superpowers") / skill / "procedure.md"
+        if (store / payload).is_file() or skill == "loop-start":
+            paths = [Path(skill) / "SKILL.md"]
+            if skill != "loop-start":
+                paths.append(payload)
+            for relative in paths:
+                local = Path(home) / "skills" / relative
+                if local.is_file() and local.resolve() != (store / relative).resolve():
+                    print(f"Conflicting managed skill resource: {local}", file=sys.stderr)
+                    sys.exit(2)
     if skill in GATE_MAP:
         require_full(skill, sid)
     # Retain protection for a manually installed legacy finishing skill.

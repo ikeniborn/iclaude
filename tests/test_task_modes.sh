@@ -67,6 +67,8 @@ REC
     grep -Fq 'Reuse the existing task page' "$rules"
     if grep -Eq 'superpowers:|using-superpowers|finishing-a-development-branch' "$rules"; then exit 1; fi
     grep -Fq 'references/task-modes.md' "$fix/SKILL.md"
+    if grep -F 'superpowers:' "$fix/SKILL.md" "$H/skills/check-chain/SKILL.md"; then exit 1; fi
+    grep -Fq 'Recheck the approved body' "$fix/SKILL.md"
     grep -Fq 'Skip design and planning' "$ref"
     grep -Fq 'Require approval after each successful check' "$ref"
     grep -Fq 'check-chain result' "$ref"

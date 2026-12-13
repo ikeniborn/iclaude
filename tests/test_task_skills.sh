@@ -43,3 +43,20 @@ done
 for name in subagent-driven-development dispatching-parallel-agents; do
   grep -q 'explicit user authorization in this session' "$skills/$name/SKILL.md"
 done
+
+# A local skill or payload must not silently shadow the managed procedure.
+gate=.claude-isolated/hooks/chain-gate.py
+invoke_debug() {
+  printf '%s\n' '{"tool_name":"Skill","tool_input":{"skill":"systematic-debugging"}}' | python3 "$gate"
+}
+rc=0
+invoke_debug || rc=$?
+test "$rc" = 2
+rm -r "$skills/systematic-debugging"
+ln -s "$PWD/.claude-isolated/skills/systematic-debugging" "$skills/"
+rc=0
+invoke_debug || rc=$?
+test "$rc" = 2
+rm -r "$skills/_shared"
+ln -s "$PWD/.claude-isolated/skills/_shared" "$skills/"
+invoke_debug

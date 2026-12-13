@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
@@ -43,6 +44,22 @@ def exercise(tmp):
         start.extend(["--objective", "test", "--mutable-scope", "src/*",
                       "--protected-scope", "protected.txt", "--verifier-command", "true",
                       "--quality-gate-command", "true", "--created-date", "2026-12-13"])
+    origin = tmp / "origin"
+    git = ["git", "-C", str(work)]
+    subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=t@example.org",
+                    "commit", "-q", "--allow-empty", "-m", "fixture"], check=True)
+    subprocess.run([*git, "worktree", "add", "-q", "--detach", str(origin)], check=True)
+    cmd = f'python3 "${HOME_KEY}/hooks/loen-dispatch.py" ' + shlex.join(start)
+    shell = dict(hook_event_name="PreToolUse", tool_name="Bash",
+                 cwd=str(origin), session_id="first")
+    def bash(command, **kwargs):
+        return call(event=dict(shell, tool_input={"command": command, "workdir": str(work)}),
+                    **kwargs)
+
+    bash(cmd)
+    for extra in (" && touch unrelated", "; touch unrelated", " > unrelated",
+                  " $(touch unrelated)", "\ntouch unrelated"):
+        bash(cmd + extra, rc=2)
     call("--start", "../bad", *start[2:], rc=2)
     call(*start, mode="off", rc=2)
     assert not root.exists()
@@ -85,7 +102,9 @@ def exercise(tmp):
         pointer.write_text("demo\n")
     with patch.dict(os.environ, env, clear=True):
         check_calls(work, root)
-    events(work, home, call, base, policy)
+    bash("pwd", mode="off", rc=2)
+    call(event=dict(shell, tool_input={"command": "pwd"}), mode="off")
+    events(work, home, call, base, policy, origin)
     assert original[1] == attempts.read_bytes()
     assert resolve(root) == ("inactive", None)
 
@@ -106,7 +125,7 @@ def check_calls(work, root):
             assert not run.called
 
 
-def events(work, home, call, base, policy):
+def events(work, home, call, base, policy, origin):
     pre = dict(hook_event_name="PreToolUse", tool_name="Write", session_id="first",
                tool_input={"file_path": str(work / "protected.txt"), "content": "x"})
     stop = dict(hook_event_name="Stop", session_id="first")
@@ -116,6 +135,11 @@ def events(work, home, call, base, policy):
     call(event=dict(pre, hook_event_name=""), mode="enforce", rc=2)
     if not CODEX:
         policy.write_text(policy.read_text().replace("protected_scope: []", "protected_scope: [protected.txt]"))
+    pre["cwd"] = stop["cwd"] = str(origin)
+    if CODEX:
+        text = f"*** Begin Patch\n*** Update File: {work}/protected.txt\n@@\n-x\n+y\n*** End Patch"
+        patch_event = dict(pre, tool_name="apply_patch", tool_input={"input": text})
+        assert "protected" in call(event=patch_event, mode="enforce", rc=2).stderr
     for mode in ("enforce", "strict", "advisory", None):
         rc = 0 if mode == "advisory" or (mode is None and CODEX) else 2
         assert "protected" in call(event=pre, mode=mode, rc=rc).stderr
@@ -136,7 +160,7 @@ def events(work, home, call, base, policy):
     call(event=pre, mode="enforce")
     policy.write_text(policy.read_text().replace("status: active", "status: done"))
     call(event=post)
-    call(event=dict(stop, session_id="different"), mode="enforce", rc=2)
+    call(event=dict(stop, cwd=str(work), session_id="different"), mode="enforce", rc=2)
     other = base.parent / "second/loop.yaml"
     other.write_text("topic: second\nstatus: active\n")
     assert "mismatch" in call(event=stop, mode="enforce", rc=2).stderr

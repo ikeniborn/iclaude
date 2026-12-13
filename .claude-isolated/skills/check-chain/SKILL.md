@@ -212,7 +212,7 @@ Closed checklist (do NOT extend). Never emits CRITICAL; never blocks a phase tra
 Next step: report the continuation decision (`execute` or `full`) with evidence and wait
 for the user (see Workflow Route Selection in `CLAUDE.md`). `execute` implements straight
 from the approved intent and ends with `/check-chain result <intent>`; only `full` goes on
-to `superpowers:brainstorming`.
+to `brainstorming`.
 
 ### spec checklist
 

@@ -114,7 +114,7 @@ Fix any failures inline, then present.
 
 1. Run `/check-chain intent <path>` on the draft. Resolve findings before requesting approval.
 2. Present the checked intent. After each requested edit, run the check again.
-3. On approval, set `Status: approved`. Refresh the body hash and verify the review.
+3. On approval, set `Status: approved`. Recheck the approved body with `/check-chain intent`. If only the status changed, reuse the approval.
 4. Recommend `execute` or `full` with evidence from the chain procedure. Obtain acceptance.
 5. Record `workflow.route: chain` and the accepted `workflow.continuation` in frontmatter.
 6. Commit only the approved intent in the topic worktree through `git-workflow`.
@@ -165,9 +165,9 @@ Fix any failures inline, then present.
   not "implemented / code written"]
 ```
 
-## Outcome Verification (run AFTER superpowers, before merge)
+## Outcome Verification
 
-**Trigger:** after superpowers:finishing-a-development-branch, before merge.
+**Trigger:** during `/check-chain result`, before Git completion.
 
 This is the IDD payoff superpowers does not provide: verify the RESULT against intent, not "tests green / code matches spec".
 
