@@ -44,4 +44,7 @@ for h in loen_common loen_artifacts loen_capsules \
 done
 [[ -e plugin/loen/hooks/loop-guard.py ]] && fail "loop-guard.py not removed"
 
+test -s .claude-isolated/skills/loop-start/SKILL.md
+jq -e '.enabledPlugins["loen@iclaude"] == false' .claude-isolated/settings.json >/dev/null
+grep -q 'loen-dispatch.py.*--probe' lib/launcher/launch.sh
 echo "PASS test_loen_plugin.sh"

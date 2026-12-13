@@ -48,6 +48,17 @@ assert_exit(){ # label cwd json expected
 # Каждый mk_* регистрирует владение артефактом за $SID_A в ledger temp-root.
 
 mk_spec_passed(){ # root → валидная пройденная спека (writing-plans → allow)
+  [[ -d "$1/.git" ]] || git -C "$1" init -q -b dev-fix
+  mkdir -p "$1/docs/superpowers/intents"
+  cat > "$1/docs/superpowers/intents/fix-intent.md" <<EOF
+---
+workflow: {route: chain, continuation: full}
+review:
+  intent_hash: "$(printf '%s\n' '**Status:** approved' | sha256sum | cut -c1-16)"
+  phases: {structure: {status: passed}}
+---
+**Status:** approved
+EOF
   local d="$1/docs/superpowers/specs"; mkdir -p "$d"
   local f="$d/2026-06-14-fix-design.md"
   cat > "$f" <<'EOF'
@@ -63,7 +74,7 @@ review:
   findings:
     - { id: F-001, severity: WARNING, verdict: open }
 chain:
-  intent: null
+  intent: docs/superpowers/intents/fix-intent.md
 ---
 
 # Design: fix
@@ -190,10 +201,14 @@ EOF
 }
 
 mk_plan_passed(){ # root → plan with a passing review block (plan→impl → allow)
+  mk_spec_passed "$1"
   local d="$1/docs/superpowers/plans"; mkdir -p "$d"
   local f="$d/2026-06-14-fix-plan.md"
   cat > "$f" <<'EOF'
 ---
+chain:
+  intent: docs/superpowers/intents/fix-intent.md
+  spec: docs/superpowers/specs/2026-06-14-fix-design.md
 review:
   plan_hash: PLACEHOLDER
   last_run: 2026-06-14
@@ -221,7 +236,7 @@ SKILL_EP='{"session_id":"sess-A","tool_name":"Skill","tool_input":{"skill":"exec
 echo "idd-gate: escape & non-gated"
 T=$(mktemp -d); mkdir -p "$T/docs/superpowers/specs"
 assert_exit "не-гейтируемый скилл → 0" "$T" '{"tool_name":"Skill","tool_input":{"skill":"systematic-debugging"}}' 0
-assert_exit "пустая specs/ → 0 (escape)"  "$T" "$SKILL_WP" 0
+assert_exit "missing full chain → 2" "$T" "$SKILL_WP" 2
 assert_exit "битый stdin → 0 (fail-open)" "$T" 'garbage{'   0
 assert_exit "tool_input: null → 0 (fail-open)" "$T" '{"tool_name":"Skill","tool_input":null}' 0
 rm -rf "$T"

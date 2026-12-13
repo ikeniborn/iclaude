@@ -67,13 +67,18 @@ rm "$HOME_DIR/hooks"; ln -s "$TMP/elsewhere" "$HOME_DIR/hooks"
 link_shared_assets "$HOME_DIR" "$STORE"
 assert_eq "$(readlink "$HOME_DIR/hooks")" "$STORE/hooks" "repair: wrong target relinked"
 
-# --- materialized real dir replaced with link + warning (anti-de-share guard) ---
-rm "$HOME_DIR/skills"; mkdir -p "$HOME_DIR/skills/local"
+# Keep local skills and add missing managed entries without replacing a collision.
+rm "$HOME_DIR/skills"
+mkdir -p "$HOME_DIR/skills/local" "$STORE/skills/managed" "$STORE/skills/local"
+printf 'mine' > "$HOME_DIR/skills/local/SKILL.md"
+ln -s "$TMP/elsewhere" "$HOME_DIR/skills/external"
 WARNINGS=""
 link_shared_assets "$HOME_DIR" "$STORE"
-assert_eq "$(readlink "$HOME_DIR/skills")" "$STORE/skills" "guard: materialized dir relinked"
-assert_true '[[ -n "$WARNINGS" ]]' "guard: repair logged a warning"
-
+link_shared_assets "$HOME_DIR" "$STORE"
+assert_eq "$(cat "$HOME_DIR/skills/local/SKILL.md")" "mine" "skills: preserve local collision"
+assert_eq "$(readlink "$HOME_DIR/skills/managed")" "$STORE/skills/managed" "skills: add missing entry"
+assert_eq "$(readlink "$HOME_DIR/skills/external")" "$TMP/elsewhere" "skills: preserve unrelated target"
+assert_true '[[ "$WARNINGS" == *local* ]]' "skills: report conflicting name"
 # --- stale link to a removed store entry is pruned ---
 ln -s "$STORE/commands" "$HOME_DIR/commands"
 link_shared_assets "$HOME_DIR" "$STORE"

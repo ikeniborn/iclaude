@@ -20,11 +20,11 @@ Claude Code — официальный CLI от Anthropic для работы с
 
 ## Границы рабочих процессов
 
-Правила проекта выбирают `direct`, `chain` или `loen` до применения Superpowers.
-Пути Superpowers 6.3.0 `Spike`, `Bounded` и `Architectural` не заменяют эти маршруты.
-`direct` и `chain/execute` пропускают brainstorming и используют уже данное разрешение
-в пределах согласованной задачи. `chain/full` использует `Architectural`; проверки
-и согласования spec/plan сохраняются. LoEn использует собственный жизненный цикл.
+По умолчанию ограниченная задача выполняется в `direct`. Для `chain` требуется
+согласование. В `chain/execute` результат сверяют с intent. В `chain/full`
+после утверждения спецификации и плана результат сверяют с планом через `git-workflow`.
+Глобальная загрузка Superpowers и LoEn отключена. Десять навыков Superpowers
+доступны отдельно. Планирование доступно только в `chain/full`.
 
 Общие правила [CLAUDE.md](../.claude-isolated/CLAUDE.md) согласованы с AGENTS.md из icodex
 с адаптацией инструментов Claude. Рекомендаций по моделям, уровню reasoning и
@@ -381,25 +381,15 @@ mode. Hosted inference настраивается на сервере. Подр�
 
 Плагин `loen` (`plugin/loen/`, маркетплейс `iclaude`) выполняет одну ограниченную инженерную задачу как stage-ориентированную петлю с долговечной темой: состояние живёт в семи нумерованных артефактах в `docs/loen/<topic>/` (никогда в чате), единственные человеческие ворота одобрения армируют контракт `loop.yaml`, автономный оркестратор `loop-run` ведёт `Act → Check → Reflect`, а независимый subagent `verifier` судит каждую итерацию.
 
-```bash
-# В сессии — тонкие конфигураторы (задают режим и делегируют пайплайну):
-/loen:loop-delivery <task>              # доставить одно ограниченное изменение
-/loen:loop-repair <описание падения>    # починка: воспроизвести → изолировать → минимальный фикс → регресс-тест
-/loen:loop-autoresearch <цель-метрика>  # исследование: фикс. eval, эксперименты keep/revert
-/loen:loop-review <diff|branch|PR>      # ревью с записанными findings и решением
-# Пайплайн и сквозные:
-/loen:loop-start <topic>                # бутстрап темы и единственные ворота одобрения
-/loen:loop-run                          # автономно act → check → reflect до 7_result.md/handoff.md
-/loen:loop-status                       # read-only сводка темы с диска
-/loen:audit plan|act|check|result       # ручная перевалидация стадии (mode-aware)
-/loen:governance [--triage]             # кросс-тематический дашборд docs/loen/governance.html; --triage только предлагает действия
-```
+Вызовите `/loop-start` и укажите тему и операцию. Для продолжения запросите
+`loop-status` или `loop-run`. При повторном запуске автоматически возобновляются
+только проверки. Сохраните доказательства до закрытия цикла.
 
 **Артефакты:** `docs/loen/<topic>/` — `1_goal.md … 7_result.md`, `loop.yaml` (контракт), `attempts.jsonl` (журнал итераций), `audit.html`, `evidence/`, плюс файл-указатель `docs/loen/current`. Нет файла = нет состояния: возобновление читает диск, а не разговор. Шесть специализированных хуков (`loop-gate`, `scope-guard`, `tool-guard`, `permission-guard`, `audit-writer`, `evidence-gate`), градуированных `LOEN_MODE`, следят за контрактом; без `loop.yaml` (или когда `status` больше не `active`) они инертны.
 
 **Изоляция верификатора (opt-in):** `verifier_isolation: microvm` в `loop.yaml` — верификатор выполняется headless внутри Firecracker microVM над одноразовым снапшотом дерева (канала записи на хост нет). Требует установленный microVM (`./iclaude.sh --install-microvm`); по умолчанию `subagent`. См. [functions/MICROVM.md](functions/MICROVM.md).
 
-**Governance (кросс-run):** `/loen:governance` строит дашборд `docs/loen/governance.html` детерминированным офлайн-агрегатором `loen_stats.py` (success rate, keep/revert, причины остановок, таксономия ошибок из REJECT-вердиктов, алерты protected-путей, дрейф раскладки; cost/tokens и latency/VRAM — явно n/a, без выдумывания). Всё локально: без сети и без LLM в агрегации; `--triage` только предлагает следующие действия — запускает их человек.
+**Governance (кросс-run):** процедура `governance` строит дашборд `docs/loen/governance.html` детерминированным офлайн-агрегатором `loen_stats.py` (success rate, keep/revert, причины остановок, таксономия ошибок из REJECT-вердиктов, алерты protected-путей, дрейф раскладки; cost/tokens и latency/VRAM — явно n/a, без выдумывания). Всё локально: без сети и без LLM в агрегации; `--triage` только предлагает следующие действия — запускает их человек.
 
 Подробнее: [functions/LOEN.md](functions/LOEN.md).
 

@@ -42,6 +42,7 @@ def write_spec(path, validated):
     h = body_hash(path)
     fm = (
         "---\n"
+        "chain: {intent: docs/superpowers/intents/foo-intent.md}\n"
         "review:\n"
         "  spec_hash: %s\n"
         "  last_run: 2026-07-01\n"
@@ -98,6 +99,21 @@ def main():
         rc, _, _ = run({"tool_name": "Skill", "session_id": sid,
                         "tool_input": {"skill": "frontend-design"}}, "PreToolUse", cfg, repo)
         check("ungated skill → exit 0", rc == 0)
+
+        rc, _, _ = run({"tool_name": "Skill", "session_id": sid,
+                        "tool_input": {"skill": "brainstorming"}}, "PreToolUse", cfg, repo)
+        check("direct planning refused", rc == 2)
+        subprocess.run(["git", "init", "-q", "-b", "dev-foo"], cwd=repo, check=True)
+        intents = os.path.join(repo, "docs", "superpowers", "intents")
+        os.makedirs(intents)
+        intent = os.path.join(intents, "foo-intent.md")
+        with open(intent, "w") as f:
+            f.write("**Status:** approved\n")
+        digest = body_hash(intent)
+        with open(intent, "w") as f:
+            f.write("---\nworkflow: {route: chain, continuation: full}\n"
+                    f'review:\n  intent_hash: "{digest}"\n'
+                    "  phases: {structure: {status: passed}}\n---\n**Status:** approved\n")
 
         # 3. PreToolUse writing-plans, owned + unvalidated spec → block, names /check-chain spec
         write_spec(spec, validated=False)

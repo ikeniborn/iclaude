@@ -1,24 +1,16 @@
 ---
 name: fix-intent
-description: Use BEFORE superpowers:brainstorming for any non-trivial work (new module, CLI flag, API change, arch decision). Triggers on "/fix-intent", "/idd", "capture intent", "intent doc". If brainstorming would start on non-trivial work without an approved intent doc in docs/superpowers/intents/, run IDD first. Brainstorm proceeds only when intent Status: approved.
+description: Capture and validate an intent after the user accepts chain. Select the continuation after validation.
 ---
 
 # IDD — Intent-Driven Design
 
 ## Overview
 
-IDD captures *why* before *how*. Run before `superpowers:brainstorming` to anchor the spec to real objectives — preventing specs that are precisely wrong (right HOW, wrong WHAT/WHY).
-
-IDD owns WHY / WHAT / Outcomes / Constraints. Brainstorm owns HOW (architecture, components, error handling, tests). Once an intent doc is approved, brainstorm treats the IDD answers as fixed inputs and does not re-ask them.
-
-## When to use / When not to use
-
-| Trigger | Action |
-|---------|--------|
-| New module / new CLI flag / API change / arch decision | Run IDD |
-| Hotfix / typo / formatting change | Skip |
-| Intent doc already exists in `docs/superpowers/intents/` | Skip → go to brainstorm |
-| "It's small" / "I already know what to build" | Run IDD anyway |
+Read [the chain procedure](references/task-modes.md) after chain acceptance.
+Capture the objective, outcomes, constraints and approval boundaries before selecting a continuation.
+For an existing intent, verify its current review and resume the accepted continuation.
+Never infer full from the existence of an intent.
 
 ## Process
 
@@ -118,31 +110,15 @@ Fix any failures inline, then present.
 
 **File path:** `docs/superpowers/intents/YYYY-MM-DD-<topic>-intent.md`
 
-**User review gate:**
+**Validation and approval**
 
-1. Show a summary of the written document.
-2. Ask: "Review the intent doc. Approve it or request changes."
-3. On changes requested: edit → re-show → repeat.
-4. On approval: set `Status: approved`, then commit once — on the task's `dev-<topic>`
-   branch, never on the main branch (see Branch Workflow in `CLAUDE.md`; create the branch
-   with `git-workflow` Mode 1 first if it does not exist yet):
-
-```bash
-git branch --show-current
-git add docs/superpowers/intents/ && git commit -m "docs(idd): add intent doc for <topic>"
-```
-
-5. Only after approval, hand off to brainstorm with this message:
-
-```text
-Intent doc approved at <path> (Status: approved).
-Run superpowers:brainstorming. It MUST read this intent doc first and
-treat Objective, Desired Outcomes, Health Metrics, and Hard Constraints
-as FIXED inputs — do NOT re-ask Q1–Q5.
-Carry Desired Outcomes + "Done when" verbatim into the design doc as an
-"## Acceptance (from intent)" section so they reach writing-plans and
-spec review.
-```
+1. Run `/check-chain intent <path>` on the draft. Resolve findings before requesting approval.
+2. Present the checked intent. After each requested edit, run the check again.
+3. On approval, set `Status: approved`. Recheck the approved body with `/check-chain intent`. If only the status changed, reuse the approval.
+4. Recommend `execute` or `full` with evidence from the chain procedure. Obtain acceptance.
+5. Record `workflow.route: chain` and the accepted `workflow.continuation` in frontmatter.
+6. Commit only the approved intent in the topic worktree through `git-workflow`.
+7. Follow the accepted continuation. For full, carry Desired Outcomes and Done when verbatim into the design.
 
 ## Intent doc template
 
@@ -189,9 +165,9 @@ spec review.
   not "implemented / code written"]
 ```
 
-## Outcome Verification (run AFTER superpowers, before merge)
+## Outcome Verification
 
-**Trigger:** after superpowers:finishing-a-development-branch, before merge.
+**Trigger:** during `/check-chain result`, before Git completion.
 
 This is the IDD payoff superpowers does not provide: verify the RESULT against intent, not "tests green / code matches spec".
 

@@ -5,11 +5,16 @@ bounded task as a **stage-oriented durable-topic** loop: seven numbered artifact
 `docs/loen/<topic>/`, an autonomous `loop-run` orchestrator, an independent verifier, and six
 hook-enforced guardrails. See `docs/architecture.md` for the operating model.
 
-## Install
+## Use with iclaude
 
-The plugin ships with the repo. Enable it at user scope through the plugin system
-(marketplace `iclaude`, plugin `loen`). The `iclaude` marketplace is a `directory` source, so
-Claude Code loads the plugin straight from the repo checkout (`plugin/loen/`).
+Keep the global plugin disabled. The isolated launcher supplies `/loop-start`.
+Request the topic and native procedure through that entry. The namespaced examples
+describe the standalone plugin. The dispatcher loads the same resources locally.
+Active loops resume enforcement without stage execution. Completed history alone is inert.
+The default active level is `enforce`. Explicit `off` conflicts with an active loop or a new start.
+If selection is ambiguous, inspect the current pointer and policies before retrying.
+Write evidence before setting `status: done`. Resolve missing evidence before retrying Stop.
+Preserve existing attempts and the pending check during recovery.
 
 User-facing docs ship with the plugin: `plugin/loen/README.md` (English) and
 `plugin/loen/README.ru.md` (Russian).

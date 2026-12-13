@@ -46,7 +46,8 @@ Run bash via the Bash tool; never recompute "in your head".
 If frontmatter has a `review:` block, `current_body_hash == review.<hash_key>` AND every
 phase `status == passed` AND no finding with `severity == CRITICAL ∧ verdict == open` →
 output `OK (cached, hash match)` and finish. (`result` uses `result_check.verdict == OK`
-with a matching `plan_hash`.) Otherwise continue. The advisory `alignment` phase is not
+with a matching `plan_hash` for source `plan` or `intent_hash` for source `intent`.
+An omitted source means `plan`.) Otherwise continue. The advisory `alignment` phase is not
 recomputed on a hash match — trust the previous run.
 
 ### Step 1 — scope resolution
@@ -211,7 +212,7 @@ Closed checklist (do NOT extend). Never emits CRITICAL; never blocks a phase tra
 Next step: report the continuation decision (`execute` or `full`) with evidence and wait
 for the user (see Workflow Route Selection in `CLAUDE.md`). `execute` implements straight
 from the approved intent and ends with `/check-chain result <intent>`; only `full` goes on
-to `superpowers:brainstorming`.
+to `brainstorming`.
 
 ### spec checklist
 
@@ -282,14 +283,14 @@ Closed checklist:
 
 #### Step 0. Pick the reconciliation source (plan or intent)
 
-The `result` stage reconciles the diff against the **latest approved artifact of the
-chosen continuation**:
+Read the approved topic intent and require `workflow.route: chain`.
+Use the accepted `workflow.continuation` to select the result source.
 
-- `full` route → the plan (`docs/superpowers/plans/`). Steps 1–7 below apply as written.
-- `execute` route → the intent (`docs/superpowers/intents/`), because `execute` marks Spec
-  and Plan `n/a` and writes neither. Resolution order: the explicit `$ARGUMENTS` path → a
-  plan for `<topic>` → the intent for `<topic>`. If neither exists, report «Не найден ни
-  план, ни интент. Укажи путь: `/check-chain result path/to/artifact.md`» and stop.
+- For `full`, select the unique plan linked to that intent and its reviewed spec.
+- For `execute`, select the intent. Keep Spec and Plan as `n/a`.
+
+Reject an explicit path that conflicts with this selection.
+Stop if the source is missing or ambiguous.
 
 In intent mode the reconciliation unit is the **Desired Outcome**, not the plan step: read
 Objective, Desired Outcomes, Constraints and Stop Rules, then run Steps 3–7 with each
@@ -376,13 +377,14 @@ read by `hooks/chain-gate.py`).
    ```yaml
    result_check:
      verdict: OK | needs_work
+     source: plan | intent
      plan_hash: <plan body hash>      # full route
      # intent_hash: <intent body hash>  # execute route — use this key instead
      last_run: <today>
    ```
    If the artifact has no frontmatter — add it at the start of the file
-   (`---` … `---`) without changing the body. The `chain-gate` hook reads exactly this
-   block when `superpowers:finishing-a-development-branch` is invoked.
+   (`---` … `---`) without changing the body. The `git-workflow` chain completion step
+   checks this block with `chain-gate.py --finish`.
 
 #### Severity
 
