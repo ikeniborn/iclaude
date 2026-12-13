@@ -80,6 +80,22 @@ detection in VS Code settings:
 }
 ```
 
+## Chain completion only
+
+Skip this step for startup, intermediate commits, direct work and LoEn.
+After result reconciliation, run this check before completing a chain task.
+Use the verified topic worktree root and set `topic` to the canonical ledger topic.
+
+```bash
+python3 "$CLAUDE_CONFIG_DIR/hooks/chain-gate.py" --finish "$topic"
+```
+
+On any failure, stop completion.
+Check the intent approval, accepted continuation and document links.
+Run `check-chain result` on the intent for `execute` or the plan for `full`.
+Retry the completion check after correcting the evidence.
+Obtain separate approval for publication.
+
 ## Mode 2 — commit and push
 
 Repeat the Mode 1 path and branch checks before staging. Stop on any mismatch.
