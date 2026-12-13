@@ -333,6 +333,10 @@ def linked_artifact(intent, rule):
 
 def reviewed_chain(topic, stage):
     """Select by accepted continuation and chain links, independent of session age."""
+    root = subprocess.check_output(
+        ["git", "rev-parse", "--show-toplevel"], text=True, stderr=subprocess.DEVNULL
+    ).rstrip("\n")
+    os.chdir(root)
     intent, mode = topic_intent(topic)
     if stage != "finish" and mode != "full":
         raise ValueError("full required")
@@ -367,8 +371,12 @@ def finish(args):
     return 2
 
 
-def require_full(skill, sid):
+def require_full(skill, sid, cwd):
     try:
+        if cwd is not None:
+            if not isinstance(cwd, str) or not os.path.isabs(cwd):
+                raise ValueError("invalid event cwd")
+            os.chdir(cwd)
         branch = subprocess.check_output(
             ["git", "symbolic-ref", "--short", "HEAD"], text=True, stderr=subprocess.DEVNULL
         ).strip()
@@ -408,7 +416,7 @@ def handle_skill(data, sid):
                     print(f"Conflicting managed skill resource: {local}", file=sys.stderr)
                     sys.exit(2)
     if skill in GATE_MAP:
-        require_full(skill, sid)
+        require_full(skill, sid, data.get("cwd"))
     # Retain protection for a manually installed legacy finishing skill.
     if skill == "finishing-a-development-branch":
         for name in ("result", "result_intent"):

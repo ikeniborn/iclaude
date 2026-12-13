@@ -36,12 +36,14 @@ def artifact(path, stage, header, result=None, status="approved"):
     path.write_text(f"---\n{header}{review}---\n{body}")
 
 
-def check(label, expected, skill=None, args=None):
+def check(label, expected, skill=None, args=None, cwd=None, event_cwd=None):
     command = [sys.executable, str(gate)]
     event = {"session_id": "test", "tool_name": "Skill", "tool_input": {"skill": skill}}
+    if event_cwd:
+        event["cwd"] = str(event_cwd)
     if skill is None:
         command.extend(args if args is not None else ["--finish", topic])
-    result = subprocess.run(command, input=json.dumps(event) if skill else "", text=True, capture_output=True)
+    result = subprocess.run(command, cwd=cwd, input=json.dumps(event) if skill else "", text=True, capture_output=True)
     assert result.returncode == expected, (label, result)
     if expected and not skill:
         assert "check-chain result" in result.stderr, result
@@ -50,6 +52,7 @@ def check(label, expected, skill=None, args=None):
 def main(work):
     os.chdir(work)
     os.environ.update(CODEX_HOME=work, CLAUDE_CONFIG_DIR=work)
+    work = Path(work)
     subprocess.run(["git", "init", "-q", "-b", "dev-" + topic], check=True)
     other = docs / "intents/2026-01-01-other-sample-topic-intent.md"
     full = "workflow: {route: chain, continuation: full}\n"
@@ -73,6 +76,9 @@ def main(work):
                 check("execute " + skill, 2, skill)
         else:
             check("accepted full", 0, "brainstorming")
+            check("nested cwd", 0, "brainstorming", cwd=docs)
+            check("event cwd", 0, "brainstorming", cwd=work.parent, event_cwd=work / docs)
+            check("outside topic", 2, "brainstorming", event_cwd=work.parent)
             check("no spec", 2, "writing-plans")
             artifact(spec, "spec", f"chain:\n  intent: {intent}\n")
             check("reviewed spec", 0, "writing-plans")
