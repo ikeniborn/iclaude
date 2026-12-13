@@ -31,6 +31,7 @@ for name in using-superpowers using-git-worktrees finishing-a-development-branch
   test ! -e "$skills/$name"
 done
 if grep -rE 'using-superpowers|using-git-worktrees|finishing-a-development-branch|superpowers:' "$payload"; then exit 1; fi
+if grep -rF '$check-chain' "$payload"; then exit 1; fi
 test -s "$payload/brainstorming/scripts/start-server.sh"
 test -s "$payload/requesting-code-review/code-reviewer.md"
 test -x "$payload/subagent-driven-development/scripts/sdd-workspace"

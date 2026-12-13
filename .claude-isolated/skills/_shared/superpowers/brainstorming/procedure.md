@@ -99,7 +99,7 @@ your path and complete them in order.
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
 6. **Write design doc** — save to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
 7. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
-8. **Validate written spec** — run `$check-chain spec <path>` and fix it until the verdict is `OK`
+8. **Validate written spec** — run `/check-chain spec <path>` and fix it until the verdict is `OK`
 9. **User reviews checked spec** — ask user to review the checked spec before proceeding
 10. **Commit approved spec** — commit only after checked-spec approval
 11. **Transition to implementation** — invoke writing-plans skill to create implementation plan
@@ -229,7 +229,7 @@ Fix any issues inline. No need to re-review — just fix and move on.
 **Validation-First User Review Gate:**
 After the spec self-review passes, validate the written spec before asking for approval:
 
-1. Run `$check-chain spec <path>`.
+1. Run `/check-chain spec <path>`.
 2. If the verdict is `needs_work`, fix the markdown source and rerun the same command. Do not ask for approval yet.
 3. If the verdict is `OK`, present the checked spec and its terminal review summary to the user.
 
@@ -237,7 +237,7 @@ Only proceed once the user approves the checked spec. Do not ask the user to app
 
 > "Spec checked at `<path>`. Please review it and let me know if you want changes before we start writing the implementation plan."
 
-Wait for the user's response. If they request changes, update the markdown source, rerun self-review and `$check-chain spec <path>`, then present the checked spec again. After approval, commit the spec document once.
+Wait for the user's response. If they request changes, update the markdown source, rerun self-review and `/check-chain spec <path>`, then present the checked spec again. After approval, commit the spec document once.
 
 **Implementation:**
 
