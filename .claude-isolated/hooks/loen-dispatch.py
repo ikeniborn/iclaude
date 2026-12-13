@@ -210,9 +210,9 @@ def worktree(path, fallback):
     return next((p for p in (path, *path.parents) if (p / ".git").exists()), fallback)
 
 
-def event_worktrees(event, origin, cwd):
+def event_worktrees(event, origin, cwd, probe=False):
     """Resolve the actual edit or command target before testing loop activity."""
-    if event.get("hook_event_name") == "Stop":
+    if probe or event.get("hook_event_name") == "Stop":
         yield origin
         # A client can keep its original cwd after editing a sibling worktree.
         session = event.get("session_id") or event.get("thread_id")
@@ -220,7 +220,7 @@ def event_worktrees(event, origin, cwd):
             record = json.loads(path.read_text())
             target = Path(record["worktree"])
             if (target != origin and record.get("origin") == str(origin)
-                    and record["session"] in (None, session)):
+                    and (probe or record["session"] in (None, session))):
                 if path.name != hashlib.sha256(str(target).encode()).hexdigest():
                     raise ValueError("pending workspace mismatch")
                 yield target
@@ -268,7 +268,7 @@ def main():
         event = {} if args.probe or args.start is not None else json.load(sys.stdin)
         cwd = Path(event.get("cwd") or work).resolve()
         origin = worktree(cwd, cwd)
-        for work in event_worktrees(event, origin, cwd):
+        for work in event_worktrees(event, origin, cwd, args.probe):
             root = (work / os.environ.get("LOEN_ARTIFACT_ROOT", "docs/loen")).resolve()
             dispatch(work, root, args, event, origin)
         return 0

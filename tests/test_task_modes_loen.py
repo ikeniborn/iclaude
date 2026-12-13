@@ -32,8 +32,8 @@ def exercise(tmp):
     assert resolve(root) == ("inactive", None)
     assert not root.exists()
 
-    def call(*args, event=None, mode=None, rc=0):
-        proc = subprocess.run([sys.executable, str(DISPATCH), *args], cwd=work,
+    def call(*args, event=None, mode=None, rc=0, cwd=work):
+        proc = subprocess.run([sys.executable, str(DISPATCH), *args], cwd=cwd,
                               input=json.dumps(event), capture_output=True, text=True,
                               env={**env, **({MODE: mode} if mode else {})})
         assert proc.returncode == rc, (args, event, proc.returncode, proc.stderr)
@@ -166,7 +166,7 @@ def events(work, home, call, base, policy, origin):
     assert "mismatch" in call(event=stop, mode="enforce", rc=2).stderr
     other.write_text("topic: second\nstatus: done\n")
     assert "evidence" in call(event=stop, mode="enforce", rc=2).stderr
-    call("--probe")
+    call("--probe", cwd=origin)
     stop["session_id"] = "restart"
     call(event=stop, mode="enforce", rc=2)
     evidence = base / "evidence"
