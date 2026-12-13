@@ -26,7 +26,7 @@ cat > "$STORE/settings.json" <<'EOF'
   "language": "english",
   "permissions": {"allow": ["Bash(ls:*)"]},
   "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "$CLAUDE_CONFIG_DIR/hooks/stop.py"}]}]},
-  "enabledPlugins": {"loen@iclaude": true},
+  "enabledPlugins": {"loen@iclaude": true, "superpowers@claude-plugins-official": false},
   "statusLine": {"type": "command", "command": "$CLAUDE_CONFIG_DIR/scripts/sl.sh"},
   "extraKnownMarketplaces": {"iclaude": {"source": {"source": "directory", "path": "/repo"}}}
 }
@@ -48,13 +48,14 @@ seed_home_settings "$HOME_DIR" "$STORE"
 assert_eq "$(jq -r '.model' "$S")" "sonnet" "seed: existing file untouched"
 
 # --- sync: user keys survive byte-for-byte, managed keys mirrored ---
-jq '.permissions.allow = ["Bash(rm:*)"] | .hooks = {} | del(.enabledPlugins)' "$S" > "$S.tmp" && mv "$S.tmp" "$S"
+jq '.permissions.allow = ["Bash(rm:*)"] | .hooks = {} | .enabledPlugins = {"superpowers@claude-plugins-official":true}' "$S" > "$S.tmp" && mv "$S.tmp" "$S"
 sync_home_settings "$HOME_DIR" "$STORE"; rc=$?
 assert_eq "$rc" "0" "sync: exit 0"
 assert_eq "$(jq -r '.model' "$S")" "sonnet" "sync: user key model preserved"
 assert_eq "$(jq -cr '.permissions.allow' "$S")" '["Bash(rm:*)"]' "sync: user key permissions preserved"
 assert_eq "$(jq -r '.hooks.Stop[0].hooks[0].command' "$S")" '$CLAUDE_CONFIG_DIR/hooks/stop.py' "sync: tampered hooks restored"
 assert_eq "$(jq -r '.enabledPlugins["loen@iclaude"]' "$S")" "true" "sync: deleted managed key restored"
+assert_eq "$(jq -r '.enabledPlugins["superpowers@claude-plugins-official"]' "$S")" "false" "sync: global Superpowers disabled on upgrade"
 
 # --- sync: managed key removed from store disappears from home ---
 jq 'del(.statusLine)' "$STORE/settings.json" > "$STORE/s.tmp" && mv "$STORE/s.tmp" "$STORE/settings.json"

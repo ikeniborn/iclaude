@@ -127,7 +127,7 @@ _ICLAUDE_SHARED_LINK_ENTRIES=(
 #######################################
 # Wire shared assets from the store into a per-project home as symlinks.
 # For each managed entry: a correct link is left untouched; a wrong link or a
-# materialized real path is replaced (with a warning — anti-de-share guard); an
+# materialized real path is replaced except for user-owned skills; an
 # absent store entry is skipped, and a stale link pointing into the store is
 # pruned. The store itself is never mutated. Real paths whose store counterpart
 # is absent are left alone.
@@ -138,17 +138,37 @@ _ICLAUDE_SHARED_LINK_ENTRIES=(
 #   0 - success, 1 - invalid arguments or link creation failure
 #######################################
 link_shared_assets() {
-	local home_dir="$1" store_dir="$2" entry store link target
+	local home_dir="$1" store_dir="$2" entry store link target skill dest
 	[[ -d "$home_dir" && -d "$store_dir" ]] || return 1
 	for entry in "${_ICLAUDE_SHARED_LINK_ENTRIES[@]}"; do
 		store="$store_dir/$entry"
 		link="$home_dir/$entry"
 		if [[ -e "$store" ]]; then
+			# Never replace a private skill tree or follow it into another store.
+			if [[ "$entry" == skills && -d "$link" && ! -L "$link" ]]; then
+				for skill in "$store"/*; do
+					[[ -e "$skill" ]] || continue
+					dest="$link/${skill##*/}"
+					if [[ -L "$dest" || -e "$dest" ]]; then
+						[[ "$dest" -ef "$skill" ]] || print_warning "Preserved conflicting skill: $dest"
+					else
+						ln -s "$skill" "$dest" || return 1
+					fi
+				done
+				continue
+			fi
 			if [[ -L "$link" ]]; then
 				target=$(readlink "$link")
 				[[ "$target" == "$store" ]] && continue
+				if [[ "$entry" == skills ]]; then
+					print_warning "Preserved external skills link: $link"
+					continue
+				fi
 				rm -f "$link"
 				print_warning "Repaired shared-asset link '$entry' (was: $target)"
+			elif [[ "$entry" == skills && -e "$link" ]]; then
+				print_warning "Preserved conflicting skills path: $link"
+				continue
 			elif [[ -e "$link" ]]; then
 				rm -rf "$link"
 				print_warning "Replaced materialized '$entry' in per-project home with a shared-store link"
