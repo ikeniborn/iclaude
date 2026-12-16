@@ -33,9 +33,14 @@ delivery() {
   stage flow-05-prod 'PROD Ready' 'PROD: Success' 'Rolled Back' Failed 'Not Verified' approval
 }
 
-for check in ${1:-review delivery}; do
+closure() {
+  stage flow-06-prod-test 'PROD: Success' Audit Passed Failed Effect Achieved 'Partially Achieved' 'Not Achieved' 'Not Verified' mandatory
+  stage flow-07-done 'DEV-only' 'DEV Deployed' 'PROD Ready' 'skip 04' 'PROD: Success' mandatory spool lint Closed
+}
+
+for check in ${1:-review delivery closure}; do
   case $check in
-    review|delivery) "$check" ;;
+    review|delivery|closure) "$check" ;;
     *) exit 2 ;;
   esac
 done
