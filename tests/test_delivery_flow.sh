@@ -38,9 +38,13 @@ closure() {
   stage flow-07-done 'DEV-only' 'DEV Deployed' 'PROD Ready' 'skip 04' 'PROD: Success' mandatory spool lint Closed
 }
 
-for check in ${1:-review delivery closure}; do
+hooks() {
+  python3 tests/test_flow_gate.py
+}
+
+for check in ${1:-review delivery closure hooks}; do
   case $check in
-    review|delivery|closure) "$check" ;;
+    review|delivery|closure|hooks) "$check" ;;
     *) exit 2 ;;
   esac
 done

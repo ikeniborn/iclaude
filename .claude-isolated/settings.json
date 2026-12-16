@@ -200,6 +200,15 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_CONFIG_DIR/hooks/flow-gate.py\""
+          }
+        ]
+      },
+      {
         "matcher": "Read|Edit|Write|MultiEdit|Bash",
         "hooks": [
           {
@@ -279,6 +288,14 @@
       }
     ],
     "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_CONFIG_DIR/hooks/flow-gate.py\""
+          }
+        ]
+      },
       {
         "hooks": [
           {

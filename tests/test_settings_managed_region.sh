@@ -99,6 +99,14 @@ out="$(
 )"
 assert_eq "$out" "true" "integration: setup_claude_home seeds settings"
 
+for pass in 1 2; do
+  sync_home_settings "$HOME_DIR" "$ROOT/.claude-isolated"
+  for event in UserPromptSubmit PreToolUse; do
+    count=$(jq --arg event "$event" '[.hooks[$event][].hooks[].command | select(contains("hooks/flow-gate.py"))] | length' "$S")
+    assert_eq "$count" "1" "flow: $event registration, pass $pass"
+  done
+done
+
 # --- shared mode (explicit since the S5 default flip): no settings manipulation ---
 mkdir -p "$TMP/nvm/.claude-isolated"
 out="$(
