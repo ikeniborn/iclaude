@@ -45,8 +45,8 @@ Carry the expected effect from 01 through review and DEV delivery. From 04 throu
 
 ## Enforce human checkpoints
 
-The parent may investigate, implement, test, commit locally and maintain authorized task records. Use a read-only consultant only in 01 before selecting a solution. Separate consultation from operator sessions. Use icodex-mcp or iclaude-mcp only where available, permitted and appropriate. Operators may gather reproducible facts and perform scoped mechanical work. Keep secrets, live access, approvals, risk judgments and verdicts with the parent. Verify operator output. If a consultant or operator is unavailable, perform permitted work locally without retry loops.
+The parent may investigate, implement, test, commit locally and maintain authorized task records. Use a read-only consultant only in 01 before selecting a solution. Separate consultation from operator sessions. Use icodex-mcp or iclaude-mcp only where available, permitted and appropriate. Operators may gather reproducible facts and perform scoped mechanical work. Keep secrets, live access, approvals, risk judgments and verdicts with the parent. Never delegate live operations or decisions. Verify operator output against the diff, tests and original evidence. If a consultant or operator is unavailable, perform permitted work locally without retry loops.
 
 Obtain explicit approval for each covered push, PR/MR creation, merge, deployment, rollback, external publication or irreversible operation. Check the target, version and scope before acting. Stage invocation alone grants none of these permissions. If publication is pending in 01, preserve the local work and withhold Review Ready. Stop dependent actions on unclear requirements or failed mandatory checks.
 
-Use the task-ledger event key. Include a hash of the stage, attempt and operation in the canonical evidence. Deduplicate by that key before each replay.
+Use the canonical task_spool.py event_id. Include a non-secret hash of the stage, attempt and operation in the canonical evidence. Deduplicate by that key before each replay.

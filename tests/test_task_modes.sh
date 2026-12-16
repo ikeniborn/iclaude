@@ -40,6 +40,15 @@ done
 for name in using-superpowers using-git-worktrees finishing-a-development-branch; do
   test ! -e "$home/skills/$name"
 done
+test -f "$home/hooks/flow-gate.py"
+entries=("$home"/skills/flow-*/SKILL.md)
+test "${#entries[@]}" -eq 7
+for name in flow-01-task flow-02-review flow-03-dev flow-04-dev-test flow-05-prod flow-06-prod-test flow-07-done; do
+  dir="$home/skills/$name"
+  grep -Fxq "name: $name" "$dir/SKILL.md"
+  ref=$(sed -n 's/.*shared gates](\([^)]*\)).*/\1/p' "$dir/SKILL.md")
+  test "$dir/$ref" -ef "$home/skills/flow-01-task/references/delivery-flow.md"
+done
 echo "verified native handoff"
 REC
     chmod +x "$tmp/record"
@@ -56,6 +65,12 @@ REC
       (cd "$tmp/project"; launch_claude false --print fixture) | grep -Fx 'verified native handoff'
     done
     diff -u "$tmp/1" "$tmp/2"
+    private="$tmp/collision/skills/flow-01-task"
+    mkdir -p "$private"
+    echo original > "$private/SKILL.md"
+    link_shared_assets "$tmp/collision" "$ISOLATED_CONFIG_DIR" 2>"$tmp/errors"
+    grep -Fxq "Preserved conflicting skill: $private" "$tmp/errors"
+    grep -Fxq original "$private/SKILL.md"
     ;;
   routing)
     rules="$H/AGENTS.md"

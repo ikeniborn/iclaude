@@ -52,9 +52,14 @@ routing() {
   grep -Fq 'missing legacy' "$rules"
 }
 
-for check in ${1:-review delivery closure hooks routing}; do
+usage() {
+  grep -Fq '/flow-01-task' README.md
+  grep -Fq '/flow-07-done' README.md
+}
+
+for check in ${1:-review delivery closure hooks routing usage}; do
   case $check in
-    review|delivery|closure|hooks|routing) "$check" ;;
+    review|delivery|closure|hooks|routing|usage) "$check" ;;
     *) exit 2 ;;
   esac
 done
