@@ -61,7 +61,7 @@ REC
     rules="$H/AGENTS.md"
     fix="$H/skills/fix-intent"
     ref="$fix/references/task-modes.md"
-    grep -Fq 'Use direct by default' "$rules"
+    grep -Fq 'Use Flow by default for new development tasks.' "$rules"
     grep -Fq 'Do not start a loop without an explicit request' "$rules"
     grep -Fq 'Do not advance a stage automatically' "$rules"
     grep -Fq 'Reuse the existing task page' "$rules"

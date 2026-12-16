@@ -42,9 +42,19 @@ hooks() {
   python3 tests/test_flow_gate.py
 }
 
-for check in ${1:-review delivery closure hooks}; do
+routing() {
+  local rules=$root/AGENTS.md
+  grep -Fq 'Use Flow by default for new development tasks.' "$rules"
+  if grep -Fq 'Use direct by default' "$rules"; then exit 1; fi
+  grep -Fq '/flow-01-task' "$rules"
+  grep -Fq 'ordinary reply' "$rules"
+  grep -Fq 'explicit next stage' "$rules"
+  grep -Fq 'missing legacy' "$rules"
+}
+
+for check in ${1:-review delivery closure hooks routing}; do
   case $check in
-    review|delivery|closure|hooks) "$check" ;;
+    review|delivery|closure|hooks|routing) "$check" ;;
     *) exit 2 ;;
   esac
 done
