@@ -45,7 +45,12 @@ Carry the expected effect from 01 through review and DEV delivery. From 04 throu
 
 ## Enforce human checkpoints
 
-The parent may investigate, implement, test, commit locally and maintain authorized task records. Use a read-only consultant only in 01 before selecting a solution. Separate consultation from operator sessions. Use icodex-mcp or iclaude-mcp only where available, permitted and appropriate. Operators may gather reproducible facts and perform scoped mechanical work. Keep secrets, live access, approvals, risk judgments and verdicts with the parent. Never delegate live operations or decisions. Verify operator output against the diff, tests and original evidence. If a consultant or operator is unavailable, perform permitted work locally without retry loops.
+The parent owns investigation, architecture, detailed specifications, mock selection, code and test review, verification, local commits, authorized task records, approvals and gate verdicts. Use a read-only consultant only in 01 before selecting a solution. Separate consultation from operator sessions. When `icodex-mcp` or `iclaude-mcp` is available and permitted, delegate clearly specified mechanical work to an operator as an optimization tool.
+- Delegate deterministic code from a detailed specification, scoped fixes after parent root-cause confirmation, unit or regression tests and parameterized edge cases from an explicit list, mechanical pre-checks by code or scripts (syntax, linters, read-only diff and scope checks, cache-free targeted tests) and routine documentation formatting.
+- Require operator read-only checks to return only the reproducible command or script and raw output without subjective verdicts.
+- Never delegate review (`icodex_review`), mock selection, risk judgment, acceptance verdicts, secrets, PII or live operations.
+- Verify every operator edit and check independently against `git diff`, executed tests and original evidence.
+If a consultant or operator is unavailable, perform permitted work locally without retry loops.
 
 Obtain explicit approval for each covered push, PR/MR creation, merge, deployment, rollback, external publication or irreversible operation. Check the target, version and scope before acting. Stage invocation alone grants none of these permissions. If publication is pending in 01, preserve the local work and withhold Review Ready. Stop dependent actions on unclear requirements or failed mandatory checks.
 

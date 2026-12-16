@@ -18,8 +18,13 @@ stage() {
 
 review() {
   grep -Fq "stage, attempt and operation" "$ref"
-  stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR'
-  stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready'
+  grep -Fq "optimization tool" "$ref"
+  grep -Fq "deterministic code" "$ref"
+  grep -Fq "Never delegate review" "$ref"
+  grep -Fq "mock selection" "$ref"
+  grep -Fq "Verify every operator edit" "$ref"
+  stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'operator tool' 'mock selection'
+  stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'never delegate code or test review'
   diff -u - <(grep -E '^\| (Critical|High|Medium|Low) ' "$ref") <<'ROWS'
 | Critical | Critical | Critical | High |
 | High | High | High | Medium |
