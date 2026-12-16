@@ -1,4 +1,11 @@
 ---
+result_check:
+  verdict: needs_work
+  source: plan
+  plan_hash: "81bf9447a5e7a984"
+  last_run: 2026-12-16
+  reviewed: true
+  docs_checked: true
 review:
   plan_hash: 81bf9447a5e7a984
   last_run: '2026-12-16'
