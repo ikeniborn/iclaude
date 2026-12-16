@@ -1,13 +1,13 @@
 ---
 name: task-ledger
-description: Use when starting, updating, delegating, completing, or reporting a direct, chain, or LoEn project task that needs authoritative iwiki lifecycle state.
+description: Use when starting, updating, delegating, completing, or reporting a Flow, direct, chain, or LoEn project task that needs authoritative iwiki lifecycle state.
 ---
 
 # Task Ledger
 
 Find task records with `wiki_search(query=topic, lifecycle="all", tags=["task"])`. Keep the task lifecycle in the page body distinct from document status.
 
-Track every direct, chain, and LoEn task, including read-only work. The parent agent is the sole writer; task state lives on iwiki, never in a repository ledger.
+Track every Flow, direct, chain, and LoEn task, including read-only work. The parent agent is the sole writer; task state lives on iwiki, never in a repository ledger.
 
 ## Required flow
 
@@ -36,7 +36,7 @@ If iwiki is connected but the binding fails or the write domain is absent, the t
 
 Lifecycle: `in-progress`, `blocked`, `completion-pending`, `done`. Material event kinds: `open`, `route`, `dispatch`, `return`, `decision`, `blocker`, `verification`, `gate`, `close`; append them chronologically, not every tool call.
 
-`Current State` records topic, route, lifecycle, opened, closed (when done), parent, and pending-delivery. `TODO` is workflow-specific and must not impose chain stages on direct or LoEn work.
+`Current State` records topic, route, lifecycle, opened, closed (when done), parent, and pending-delivery. `TODO` is workflow-specific and must not impose chain stages on Flow, direct or LoEn work.
 
 Work on a Given-When-Then scenario is recorded as a `verification` event: the scenario ID, the test command with its integer exit code in `checks`, and the `wiki_spec_resolve` outcome (`resolved`, `ambiguous`, `unresolved`, `graph_unavailable`) in the summary. A `verifies` binding is not evidence that the test ran, and `wiki_spec_resolve` is a parent-only call — subagents return the scenario ID and the test result for the parent to record.
 

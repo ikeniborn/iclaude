@@ -25,7 +25,7 @@ assert_exit 0 "context-awareness skill exists" test -f "$context_skill"
 body="$(cat "$skill" 2>/dev/null || true)"
 context_body="$(cat "$context_skill" 2>/dev/null || true)"
 
-assert_contains "direct, chain, and LoEn" "$body" "all tasks tracked"
+assert_contains "Flow, direct, chain, and LoEn" "$body" "all tasks tracked"
 assert_contains "read-only" "$body" "read-only tasks tracked"
 assert_contains "parent agent is the sole writer" "$body" "parent sole writer"
 assert_contains "reference/tasks/<topic>" "$body" "canonical slug"
