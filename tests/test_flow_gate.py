@@ -27,6 +27,15 @@ class FlowGate(unittest.TestCase):
     def prompt(self, text="/flow-02-review private-text", **fields):
         self.event(hook_event_name="UserPromptSubmit", prompt=text, **fields)
 
+    def test_question_does_not_select_stage(self):
+        self.prompt("/flow-02-review — это пример, что делает команда?")
+        self.event()
+
+    def test_scope_change_via_other_skill(self):
+        self.prompt("/flow-02-review")
+        self.event(cwd="/other", tool_input={"skill": "other"})
+        self.event()
+
     def test_request(self):
         self.prompt()
         self.event(tool_input={"skill": "flow-02-review"})

@@ -49,4 +49,4 @@ The parent may investigate, implement, test, commit locally and maintain authori
 
 Obtain explicit approval for each covered push, PR/MR creation, merge, deployment, rollback, external publication or irreversible operation. Check the target, version and scope before acting. Stage invocation alone grants none of these permissions. If publication is pending in 01, preserve the local work and withhold Review Ready. Stop dependent actions on unclear requirements or failed mandatory checks.
 
-Use the canonical task_spool.py event_id. Include a non-secret hash of the stage, attempt and operation in the canonical evidence. Deduplicate by that key before each replay.
+Use the canonical task_spool.py event_id. Include a stable hash of the non-secret stage, attempt and operation in evidence.hashes. Reuse it for retries of the same event. Deduplicate by event_id before replay.
