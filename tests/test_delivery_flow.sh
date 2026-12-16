@@ -27,9 +27,15 @@ review() {
 ROWS
 }
 
-for check in ${1:-review}; do
+delivery() {
+  stage flow-03-dev 'DEV Ready' 'DEV Deployed' 'DEV Deploy Failed' approval
+  stage flow-04-dev-test 'DEV Deployed' 'PROD Ready' 'Not Ready' runbook approval
+  stage flow-05-prod 'PROD Ready' 'PROD: Success' 'Rolled Back' Failed 'Not Verified' approval
+}
+
+for check in ${1:-review delivery}; do
   case $check in
-    review) "$check" ;;
+    review|delivery) "$check" ;;
     *) exit 2 ;;
   esac
 done
