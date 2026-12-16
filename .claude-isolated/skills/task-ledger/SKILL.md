@@ -1,13 +1,13 @@
 ---
 name: task-ledger
-description: Use when starting, updating, delegating, completing, or reporting a direct, chain, or LoEn project task that needs authoritative iwiki lifecycle state.
+description: Use when starting, updating, delegating, completing, or reporting a Flow, direct, chain, or LoEn project task that needs authoritative iwiki lifecycle state.
 ---
 
 # Task Ledger
 
 Find task records with `wiki_search(query=topic, lifecycle="all", tags=["task"])`. Keep the task lifecycle in the page body distinct from document status.
 
-Track every direct, chain, and LoEn task, including read-only work. The parent agent is the sole writer; task state lives on iwiki, never in a repository ledger.
+Track every Flow, direct, chain, and LoEn task, including read-only work. The parent agent is the sole writer; task state lives on iwiki, never in a repository ledger.
 
 ## Required flow
 
@@ -36,7 +36,7 @@ If iwiki is connected but the binding fails or the write domain is absent, the t
 
 Lifecycle: `in-progress`, `blocked`, `completion-pending`, `done`. Material event kinds: `open`, `route`, `dispatch`, `return`, `decision`, `blocker`, `verification`, `gate`, `close`; append them chronologically, not every tool call.
 
-`Current State` records topic, route, lifecycle, opened, closed (when done), parent, and pending-delivery. `TODO` is workflow-specific and must not impose chain stages on direct or LoEn work.
+`Current State` records topic, route, lifecycle, opened, closed (when done), parent, and pending-delivery. `TODO` is workflow-specific and must not impose chain stages on Flow, direct or LoEn work.
 
 Work on a Given-When-Then scenario is recorded as a `verification` event: the scenario ID, the test command with its integer exit code in `checks`, and the `wiki_spec_resolve` outcome (`resolved`, `ambiguous`, `unresolved`, `graph_unavailable`) in the summary. A `verifies` binding is not evidence that the test ran, and `wiki_spec_resolve` is a parent-only call — subagents return the scenario ID and the test result for the parent to record.
 
@@ -58,7 +58,9 @@ Idempotency key (`key:` on the segment event line, `event_id` in the spool): SHA
 
 `id` is `S<n>`, numbered from 1, monotone, never renumbered or reused. `prio` is `critical`, `high`, `medium`, or `low`. `depends` is a comma-separated list of earlier slice IDs or `—`; a slice may depend only on a lower-numbered one. `state` is `todo`, `in-progress`, `blocked`, `done`, or `dropped`. Rows stay in execution order.
 
-Every material event names its slice: append ` | slice: S<n>` to the segment event line, and carry `"slice"` in the spooled event's evidence. A `dispatch` event names the slice the subagent works on, and the subagent returns that ID in its structured evidence.
+Append ` | slice: S<n>` to each material event in its history segment.
+When spooling, use the lowercase slice ID in a key under `evidence.hashes`, such as `slice-s4` for `S4`.
+Store a stable digest of the non-secret event evidence under that key. Restore the slice ID from the key during replay. A `dispatch` event names the slice the subagent works on, and the subagent returns that ID in its structured evidence.
 
 New scope appends `S<n+1>`. Splitting a slice sets the original to `dropped`, states the reason in the summary of a `decision` event, and appends the replacements. Before each write point, verify that every slice has a state, that no forward dependency exists, that no `done` slice has an unfinished dependency, that current work maps to exactly one `in-progress` slice, that a `blocked` slice puts the lifecycle at `blocked`, and that `done` requires every slice `done` or `dropped`. Repair a violation with a `decision` event before continuing the work.
 

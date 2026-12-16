@@ -20,8 +20,26 @@ Claude Code is Anthropic's official CLI for working with the AI assistant direct
 
 ## Workflow boundaries
 
-Workflow routing has two recommended entries: `direct` and `chain`.
-Use direct for bounded work. Chain requires approval and a checked intent.
+New development starts with Flow. Use `/flow-01-task` to capture goals and prepare a reviewed change.
+Request each following stage explicitly. An ordinary reply continues unfinished work in the current stage.
+On restart, resume the recorded workflow. A confirmed result waits for your next request.
+
+| Command | Purpose |
+|---|---|
+| `/flow-02-review` | Review the published revision and resolve blocking risks. |
+| `/flow-03-dev` | Merge through review and verify delivery to DEV. |
+| `/flow-04-dev-test` | Accept the running build and prepare the PROD runbook. |
+| `/flow-05-prod` | Release the approved artifact and observe stability. |
+| `/flow-06-prod-test` | Audit technical health and measure business effects separately. |
+| `/flow-07-done` | Reconcile evidence and close the authorized scope. |
+
+For DEV-only closure, request stage 07 after DEV acceptance or explicitly authorize skipping 04 after verified DEV delivery.
+Approve each push, PR/MR creation, merge, deployment, rollback, publication and irreversible operation separately.
+A command grants no such approval. Hooks can compare observable requests with Skill events.
+The parent checks prerequisites and authorization even when native dispatch emits no identifiable event.
+
+For a new task, explicitly select `direct`, `chain` or LoEn to override Flow.
+Chain requires approval and a checked intent.
 After intent validation, `execute` is the default; `full` needs both a design-risk category and a named unresolved design decision.
 Only full loads design and planning procedures. Use `git-workflow` to finish a chain.
 It verifies the result against the current intent for execute or the linked plan for full.

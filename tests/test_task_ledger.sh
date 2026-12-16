@@ -25,7 +25,7 @@ assert_exit 0 "context-awareness skill exists" test -f "$context_skill"
 body="$(cat "$skill" 2>/dev/null || true)"
 context_body="$(cat "$context_skill" 2>/dev/null || true)"
 
-assert_contains "direct, chain, and LoEn" "$body" "all tasks tracked"
+assert_contains "Flow, direct, chain, and LoEn" "$body" "all tasks tracked"
 assert_contains "read-only" "$body" "read-only tasks tracked"
 assert_contains "parent agent is the sole writer" "$body" "parent sole writer"
 assert_contains "reference/tasks/<topic>" "$body" "canonical slug"
@@ -76,18 +76,20 @@ done
 spool(){ python3 "$helper" "$@" --config-dir "$home" --project iclaude --topic wiki-task-ledger; }
 enqueue(){ printf '%s' "$1" | spool enqueue; }
 
-event='{"kind":"verification","occurred_at":"2026-08-14T12:00:00Z","actor":"root","summary":"focused suite passed","evidence":{"paths":["tests/test_task_ledger.sh"],"checks":[{"name":"task-ledger","status":"passed","exit_code":0}],"hashes":{"fixture":"0123456789abcdef"}}}'
+event='{"kind":"verification","occurred_at":"2026-08-14T12:00:00Z","actor":"root","summary":"focused suite passed","evidence":{"paths":["tests/test_task_ledger.sh"],"checks":[{"name":"task-ledger","status":"passed","exit_code":0}],"hashes":{"slice-s4":"0123456789abcdef"}}}'
 assert_exit 0 "enqueue valid event" enqueue "$event"
 queue_file="$home/state/iwiki-task-spool/iclaude/wiki-task-ledger.json"
 assert_eq "$(stat -c '%a' "$queue_file")" "600" "spool mode is private"
 first="$(spool list)"
+assert_contains 'slice-s4' "$body" "slice evidence uses a supported hash key"
+assert_contains '"slice-s4"' "$first" "spool retains the slice key for replay"
 assert_contains '"event_id"' "$first" "queued event has id"
 assert_contains '"evidence_hash"' "$first" "queued event has evidence hash"
 assert_exit 0 "duplicate enqueue is idempotent" enqueue "$event"
 after_retry="$(spool list)"
 assert_eq "$(python3 -c 'import json,sys; print(len(json.load(sys.stdin)["events"]))' <<<"$after_retry")" "1" "one event after retry"
 
-same_evidence='{"kind":"verification","occurred_at":"2026-08-14T12:01:00Z","actor":"root","summary":"same evidence retried later","evidence":{"paths":["tests/test_task_ledger.sh"],"checks":[{"name":"task-ledger","status":"passed","exit_code":0}],"hashes":{"fixture":"0123456789abcdef"}}}'
+same_evidence='{"kind":"verification","occurred_at":"2026-08-14T12:01:00Z","actor":"root","summary":"same evidence retried later","evidence":{"paths":["tests/test_task_ledger.sh"],"checks":[{"name":"task-ledger","status":"passed","exit_code":0}],"hashes":{"slice-s4":"0123456789abcdef"}}}'
 assert_exit 0 "timestamp and summary do not change idempotency" enqueue "$same_evidence"
 after_semantic_retry="$(spool list)"
 assert_eq "$(python3 -c 'import json,sys; print(len(json.load(sys.stdin)["events"]))' <<<"$after_semantic_retry")" "1" "semantic retry remains one event"

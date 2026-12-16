@@ -56,7 +56,7 @@ These rules apply to instruction text. They do not change the language or conver
 | Confirmation | A question used to obtain or clarify approval. |
 | Accepted recommendation | A recommendation that the user has approved. |
 | Gate | A condition that must be satisfied before the specified action. |
-| Workflow route | `direct` or `chain`. |
+| Workflow route | Flow, `direct`, `chain` or LoEn. |
 | Trusted binding | The complete configured project scope, accepted by the server and verified through `wiki_status`. Hosted bindings also require `binding_source: session`. |
 | Binding mismatch | A rejected or defaulted binding, an unexpected session identity, or a substituted project primary. |
 | Unaccepted policy mismatch | A configured policy that was not carried or is inconsistent with status after applying hosted precedence. A valid hosted override is accepted. |
@@ -511,7 +511,7 @@ They never write to Wiki or replace interactive MCP calls owned by the parent ag
 
 ## Wiki Task Ledger
 
-**Every direct, chain, and LoEn task, including read-only analysis, has one task-tagged iwiki page at `reference/tasks/<topic>`.**
+**Every Flow, direct, chain, and LoEn task, including read-only analysis, has one task-tagged iwiki page at `reference/tasks/<topic>`.**
 This page is the sole durable task index.
 
 Bounded discovery may derive domain, topic, and route without a page.
@@ -586,8 +586,11 @@ workflow artifacts the agent can control.**
 
 ## Workflow Route Selection
 
-Use direct by default for bounded work. Select the workflow before loading a specialized procedure.
-Reuse the existing task page and worktree when resuming the same topic.
+Select the workflow before loading a specialized procedure.
+Reuse the existing task page when resuming the same topic.
+Reuse the verified worktree only while its PR/MR remains unmerged.
+After a confirmed merge, run guarded cleanup. Resume delivery from the ledger and verified artifact identity.
+For new repository work after a merge, create a fresh branch and worktree from the updated base.
 A skill invocation never changes the route.
 
 Before selecting a workflow, perform bounded routing discovery from only the request and
@@ -598,17 +601,30 @@ task-specific analysis or durable work.
 
 ### Select the workflow route
 
-Absence of evidence is not evidence for chain. Recommend **direct** when discovery shows
-the request or diagnosis is bounded, no chain trigger is evidenced, and a verification
-or next discovery step is known. Unknown defect cause alone starts scoped debugging, not
-chain. Typical examples: known-cause local fixes, typos, formatting, focused tests for
-existing behavior, mechanical configuration or documentation edits, and read-only review.
+1. Answer ordinary conversational questions without creating a topic.
+2. Resolve project work through the binding and task ledger before applying defaults.
+3. For an existing topic, restore the recorded workflow and stage. Resume only unfinished work.
+   Ask for clarification about missing legacy state. Obtain approval before switching conflicting workflows.
+   Preserve active loop checks and chain approvals. Never replay a completed operation.
+4. For a new topic, honor explicit direct, chain or LoEn selection. Clarify conflicting requests first.
+5. Use Flow by default for new development tasks. Enter /flow-01-task.
+   For a later stage without a qualifying task, report the missing prerequisite and stop.
+6. For bounded non-development work such as read-only analysis, recommend direct.
 
-Recommend **chain** only when the user explicitly requests it or discovery shows that a
-durable approved intent is needed for a new capability or module, a public contract,
-schema or migration, security/concurrency/transaction/data-invariant behavior, or coupled
-subsystem work. Chain does not imply spec and plan: that decision occurs only after
-`/check-chain intent` returns `OK`.
+### Flow
+
+Read the selected skill and its shared reference. Verify the request, scope and current ledger evidence before acting.
+Treat an ordinary reply as continuation of the unfinished stage only.
+After a confirmed result, report it and wait for an explicit next stage request.
+Require an explicit request even when returning for fixes. Never infer approval from invocation or hook state.
+If a skill is missing or conflicts with a private copy, report the path and stop dependent work.
+
+### Chain
+
+For an explicit chain request or an approved switch, retain the intent gate.
+Decide the continuation only after `/check-chain intent` returns `OK`.
+When assessing direct scope, check for a new capability, public contract, schema, migration,
+security, concurrency, transaction, data invariant or coupled subsystem change requiring durable intent.
 
 ### LoEn
 
@@ -632,7 +648,7 @@ Use scoped debugging, tests, verification and review on demand.
 If direct scope crosses a chain trigger, stop and recommend chain.
 
 ```text
-Workflow recommendation: direct | chain
+Workflow recommendation: Flow | direct | chain | LoEn
 Continuation after intent: execute | full | n/a
 Evidence: <bounded facts or qualifying trigger>
 Intent required: yes | no
