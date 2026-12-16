@@ -80,6 +80,8 @@ REC
     grep -Fq 'Do not start a loop without an explicit request' "$rules"
     grep -Fq 'Do not advance a stage automatically' "$rules"
     grep -Fq 'Reuse the existing task page' "$rules"
+    grep -Fq 'Reuse the verified worktree only while its PR/MR remains unmerged.' "$rules"
+    grep -Fq 'Resume delivery from the ledger and verified artifact identity.' "$rules"
     if grep -Eq 'superpowers:|using-superpowers|finishing-a-development-branch' "$rules"; then exit 1; fi
     grep -Fq 'references/task-modes.md' "$fix/SKILL.md"
     if grep -F 'superpowers:' "$fix/SKILL.md" "$H/skills/check-chain/SKILL.md"; then exit 1; fi

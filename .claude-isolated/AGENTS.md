@@ -587,7 +587,10 @@ workflow artifacts the agent can control.**
 ## Workflow Route Selection
 
 Select the workflow before loading a specialized procedure.
-Reuse the existing task page and worktree when resuming the same topic.
+Reuse the existing task page when resuming the same topic.
+Reuse the verified worktree only while its PR/MR remains unmerged.
+After a confirmed merge, run guarded cleanup. Resume delivery from the ledger and verified artifact identity.
+For new repository work after a merge, create a fresh branch and worktree from the updated base.
 A skill invocation never changes the route.
 
 Before selecting a workflow, perform bounded routing discovery from only the request and

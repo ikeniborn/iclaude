@@ -58,7 +58,9 @@ Idempotency key (`key:` on the segment event line, `event_id` in the spool): SHA
 
 `id` is `S<n>`, numbered from 1, monotone, never renumbered or reused. `prio` is `critical`, `high`, `medium`, or `low`. `depends` is a comma-separated list of earlier slice IDs or `—`; a slice may depend only on a lower-numbered one. `state` is `todo`, `in-progress`, `blocked`, `done`, or `dropped`. Rows stay in execution order.
 
-Every material event names its slice: append ` | slice: S<n>` to the segment event line, and carry `"slice"` in the spooled event's evidence. A `dispatch` event names the slice the subagent works on, and the subagent returns that ID in its structured evidence.
+Append ` | slice: S<n>` to each material event in its history segment.
+When spooling, use the lowercase slice ID in a key under `evidence.hashes`, such as `slice-s4` for `S4`.
+Store a stable digest of the non-secret event evidence under that key. Restore the slice ID from the key during replay. A `dispatch` event names the slice the subagent works on, and the subagent returns that ID in its structured evidence.
 
 New scope appends `S<n+1>`. Splitting a slice sets the original to `dropped`, states the reason in the summary of a `decision` event, and appends the replacements. Before each write point, verify that every slice has a state, that no forward dependency exists, that no `done` slice has an unfinished dependency, that current work maps to exactly one `in-progress` slice, that a `blocked` slice puts the lifecycle at `blocked`, and that `done` requires every slice `done` or `dropped`. Repair a violation with a `decision` event before continuing the work.
 

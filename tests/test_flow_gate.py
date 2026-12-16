@@ -36,6 +36,12 @@ class FlowGate(unittest.TestCase):
         self.event(cwd="/other", tool_input={"skill": "other"})
         self.event()
 
+    def test_single_word_topic(self):
+        self.prompt("/flow-02-review billing", topic="billing")
+        self.event(2, topic="billing")
+        self.prompt("/flow-02-review example", topic="billing")
+        self.event(topic="billing")
+
     def test_request(self):
         self.prompt()
         self.event(tool_input={"skill": "flow-02-review"})
