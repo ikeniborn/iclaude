@@ -7,9 +7,9 @@ description: Review the exact Flow revision on explicit request before DEV deliv
 
 Read and apply the [shared gates](../flow-01-task/references/delivery-flow.md) before any work.
 
-1. Require Review Ready and verify the open PR/MR, target, head revision, goals and check results.
-2. Review the full diff independently. Check contracts, data integrity, access boundaries, failure recovery, regressions and missing tests.
+1. Require Review Ready and verify the open PR/MR, target, head revision, mode, scope, goals and check results.
+2. Review the full diff independently without external review tools or consultation. Check contracts, business intent preservation, data integrity, access boundaries, failure recovery, regressions, missing tests and (for `backport` PROD tasks) absence of `dev-only` imports missing on the release branch.
 3. Apply the shared risk matrix. Record each issue with reproducible evidence and verify any deferral.
-4. Correct in-scope defects in isolation. Recheck fixes, affected callers and the final diff. Obtain approval before publishing fixes.
-5. Require matching reviewed and published revisions, passing checks and no blocking risks for DEV Ready.
-   Otherwise report DEV Not Ready. Leave merging to 03.
+4. Correct in-scope blocking defects in isolation. Recheck fixes, affected callers and the final diff. Obtain explicit approval before publishing fixes.
+5. Batch-update the task page and PR/MR. Require matching reviewed and published revisions, passing checks and no blocking risks for DEV Ready.
+   Otherwise report DEV Not Ready. Leave merging to 03; suggest compacting or a fresh session before 03 if context is heavy.

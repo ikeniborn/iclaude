@@ -26,14 +26,13 @@ On restart, resume the recorded workflow. A confirmed result waits for your next
 
 | Command | Purpose |
 |---|---|
-| `/flow-02-review` | Review the published revision and resolve blocking risks. |
-| `/flow-03-dev` | Merge through review and verify delivery to DEV. |
-| `/flow-04-dev-test` | Accept the running build and prepare the PROD runbook. |
-| `/flow-05-prod` | Release the approved artifact and observe stability. |
-| `/flow-06-prod-test` | Audit technical health and measure business effects separately. |
-| `/flow-07-done` | Reconcile evidence and close the authorized scope. |
+| `/flow-02-review` | Review the published revision and resolve blocking risks before DEV merge. |
+| `/flow-03-dev` | Merge, deploy and accept on DEV, prepare PROD runbook (or auto-close `DEV-only`). |
+| `/flow-04-prod` | Release to PROD (`direct`/`backport`), verify safely and auto-close (or set `Audit Pending`). |
+| `/flow-05-audit` | Optional post-release PROD effect audit after an observation window and closure. |
 
-For DEV-only closure, request stage 07 after DEV acceptance or explicitly authorize skipping 04 after verified DEV delivery.
+For `DEV-only` scope, `/flow-03-dev` auto-closes to `Closed` after verified DEV delivery and acceptance.
+For `PROD` scope without a multi-day observation window, `/flow-04-prod` auto-closes to `Closed` on `PROD: Success`.
 Approve each push, PR/MR creation, merge, deployment, rollback, publication and irreversible operation separately.
 A command grants no such approval. Hooks can compare observable requests with Skill events.
 The parent checks prerequisites and authorization even when native dispatch emits no identifiable event.

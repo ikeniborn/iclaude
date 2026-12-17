@@ -42,8 +42,8 @@ for name in using-superpowers using-git-worktrees finishing-a-development-branch
 done
 test -f "$home/hooks/flow-gate.py"
 entries=("$home"/skills/flow-*/SKILL.md)
-test "${#entries[@]}" -eq 7
-for name in flow-01-task flow-02-review flow-03-dev flow-04-dev-test flow-05-prod flow-06-prod-test flow-07-done; do
+test "${#entries[@]}" -eq 5
+for name in flow-01-task flow-02-review flow-03-dev flow-04-prod flow-05-audit; do
   dir="$home/skills/$name"
   grep -Fxq "name: $name" "$dir/SKILL.md"
   ref=$(sed -n 's/.*shared gates](\([^)]*\)).*/\1/p' "$dir/SKILL.md")

@@ -7,8 +7,8 @@ from pathlib import Path
 import re
 import sys
 
-STAGES = {"flow-01-task", "flow-02-review", "flow-03-dev", "flow-04-dev-test",
-          "flow-05-prod", "flow-06-prod-test", "flow-07-done"}
+STAGES = {"flow-01-task", "flow-02-review", "flow-03-dev",
+          "flow-04-prod", "flow-05-audit"}
 
 
 def digest(value):
