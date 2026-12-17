@@ -20,8 +20,10 @@ review() {
   grep -Fq "stage, attempt and operation" "$ref"
   grep -Fq "Lite" "$ref"
   grep -Fq "Full" "$ref"
-  stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress'
-  stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'backport'
+  grep -Fq "unverified hypothesis" "$ref"
+  grep -Fq "synchronization failure" "$ref"
+  stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress' 'rejected alternatives' 'deferred to DEV/PROD'
+  stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'backport' 'push fixes' 'commit SHA' 'repeat full review'
   diff -u - <(grep -E '^\| (Critical|High|Medium|Low) ' "$ref") <<'ROWS'
 | Critical | Critical | Critical | High |
 | High | High | High | Medium |
@@ -31,12 +33,20 @@ ROWS
 }
 
 delivery() {
-  stage flow-03-dev 'DEV Ready' 'PROD Ready' 'Not Ready' 'DEV-only' 'Closed' runbook approval 'empty spool' 'task-page lint'
-  stage flow-04-prod 'separate release PR/MR' 'Never move an existing tag' 'PROD Ready' 'PROD: Success' 'Rolled Back' Failed 'Not Verified' 'direct' 'backport' 'prod-deploy-only' 'iwiki-local' Closed approval
+  stage flow-03-dev 'DEV Ready' 'PROD Ready' 'Not Ready' 'DEV-only' 'Closed' runbook approval 'empty spool' 'task-page lint' 'never weaken criteria' 'sync failure'
+  stage flow-04-prod 'separate release PR/MR' 'Never move an existing tag' 'PROD Ready' 'PROD: Success' 'Rolled Back' Failed 'Not Verified' 'direct' 'backport' 'prod-deploy-only' 'iwiki-local' 'verified restored version' 'sync failure' Closed approval
 }
 
 closure() {
-  stage flow-05-audit 'PROD: Success (Audit Pending)' Audit Passed Failed Effect Achieved 'Partially Achieved' 'Not Achieved' 'Not Verified' mandatory spool lint 'iwiki-local' Closed
+  stage flow-05-audit 'PROD: Success (Audit Pending)' Audit Passed Failed Effect Achieved 'Partially Achieved' 'Not Achieved' 'Not Verified' mandatory 'absence of logged errors' 'root causes' spool lint 'iwiki-local' 'sync failure' Closed
+  python3 - <<'PY'
+from pathlib import Path
+for name in ("flow-03-dev", "flow-04-prod", "flow-05-audit"):
+    txt = Path(f".claude-isolated/skills/{name}/SKILL.md").read_text()
+    sync = txt.rfind("GitHub/GitLab wiki")
+    closed = txt.rfind("set Closed with lifecycle done")
+    assert 0 < sync < closed, f"sync must precede Closed in {name}"
+PY
   for old in flow-04-dev-test flow-05-prod flow-06-prod-test flow-07-done; do
     test ! -e "$skills/$old"
   done

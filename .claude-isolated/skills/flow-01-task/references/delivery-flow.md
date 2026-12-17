@@ -12,7 +12,7 @@ Choose the complexity mode (`Lite` or `Full`), delivery scope (`PROD` or `DEV-on
 - `Lite` (bounded bugfix, config or ≤ 1–2 services without architecture, schema or PII changes): skip external consultation, skip `baseline PROD`, skip heavy resource tables, use a compact 3–5 line rollback checklist, and auto-close in 03 (`DEV-only`) or 04 (`PROD`).
 - `Full` (new feature, architecture, migration or measurable business impact): record `baseline PROD`, optional read-only consultation in 01, full `PROD Runbook`, and optional deferred `05` audit when a real observation window (days/weeks) is needed.
 
-Keep iWiki and context light: perform 1 read and 1 batched task-page update per stage (`Lifecycle: in-progress` until closure, `Lifecycle: done` at `Closed`, `wiki_lint` on 01, 03 and closure). Update affected working documentation pages on closure when behavior or architecture changed. Suggest compacting or starting a fresh session after 02 and 03 because durable state lives in iWiki.
+Keep iWiki and context light: perform 1 read and 1 batched task-page update per stage (`Lifecycle: in-progress` until closure, `Lifecycle: done` at `Closed`, `wiki_lint` on 01, 03 and closure). Update affected working documentation pages on closure when behavior or architecture changed. Keep the topic open until all documentation, GWT, GitHub/GitLab wiki and issue reconciliations succeed; never mark `Closed` on a synchronization failure. Suggest compacting or starting a fresh session after 02 and 03 because durable state lives in iWiki.
 
 ## Delivery identity
 Map DEV and PROD branches to the project's documented delivery targets. Record the PR/MR, commit, build or artifact identity, release mode (`direct` vs `backport`) and environment for each applicable check. Resolve missing target mappings before delivery. Never create an environment or assume permission to publish.
@@ -46,7 +46,7 @@ Track ID, description, evidence, impact, likelihood, risk, status, fix and verif
 | Medium | High | Medium | Low |
 | Low | Medium | Low | Low |
 
-Block acceptance on Critical, High or prohibited risks. Resolve Medium issues or document rationale, residual risk, owner and follow-up link. Treat Low issues proportionately. Keep optional improvements separate. Never defer mandatory criteria as improvements.
+Block acceptance on Critical, High or prohibited risks. Resolve Medium issues or document rationale, residual risk, owner and follow-up link. Treat Low issues proportionately. Keep optional improvements separate. Never defer mandatory criteria as improvements. Never treat an unverified hypothesis as a confirmed defect; state preliminary risk and verification method when evidence is missing.
 
 Capture the expected effect in plain Russian in 01 ("что хотим получить") and compare expected versus observed results at closure (03 for `DEV-only`, 04 or 05 for `PROD`); restate on intermediate stages only if intent changed. Label missing data and distinguish DEV observations from PROD outcomes. For technical work, explain the operational effect.
 
