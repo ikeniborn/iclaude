@@ -22,8 +22,15 @@ review() {
   grep -Fq "Full" "$ref"
   grep -Fq "unverified hypothesis" "$ref"
   grep -Fq "synchronization failure" "$ref"
-  stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress' 'rejected alternatives' 'deferred to DEV/PROD'
-  stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'backport' 'push fixes' 'commit SHA' 'repeat full review'
+  grep -Fq "without technical jargon" "$ref"
+  grep -Fq "business passport" "$ref"
+  grep -Fq "optimization tool" "$ref"
+  grep -Fq "deterministic code" "$ref"
+  grep -Fq "mock selection" "$ref"
+  grep -Fq "Never delegate review" "$ref"
+  grep -Fq "Verify every operator edit" "$ref"
+  stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress' 'rejected alternatives' 'deferred to DEV/PROD' 'operator tool' 'mock selection' 'without technical jargon'
+  stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'backport' 'push fixes' 'commit SHA' 'repeat full review' 'never delegate code or test review' 'preserved business intent'
   diff -u - <(grep -E '^\| (Critical|High|Medium|Low) ' "$ref") <<'ROWS'
 | Critical | Critical | Critical | High |
 | High | High | High | Medium |
@@ -33,12 +40,12 @@ ROWS
 }
 
 delivery() {
-  stage flow-03-dev 'DEV Ready' 'PROD Ready' 'Not Ready' 'DEV-only' 'Closed' runbook approval 'empty spool' 'task-page lint' 'never weaken criteria' 'sync failure'
-  stage flow-04-prod 'separate release PR/MR' 'Never move an existing tag' 'PROD Ready' 'PROD: Success' 'Rolled Back' Failed 'Not Verified' 'direct' 'backport' 'prod-deploy-only' 'iwiki-local' 'verified restored version' 'sync failure' Closed approval
+  stage flow-03-dev 'DEV Ready' 'PROD Ready' 'Not Ready' 'DEV-only' 'Closed' runbook approval 'empty spool' 'task-page lint' 'never weaken criteria' 'sync failure' 'DEV business summary' 'business passport'
+  stage flow-04-prod 'separate release PR/MR' 'Never move an existing tag' 'PROD Ready' 'PROD: Success' 'Rolled Back' Failed 'Not Verified' 'direct' 'backport' 'prod-deploy-only' 'iwiki-local' 'verified restored version' 'sync failure' Closed approval 'business passport' 'launch business summary'
 }
 
 closure() {
-  stage flow-05-audit 'PROD: Success (Audit Pending)' Audit Passed Failed Effect Achieved 'Partially Achieved' 'Not Achieved' 'Not Verified' mandatory 'absence of logged errors' 'root causes' spool lint 'iwiki-local' 'sync failure' Closed
+  stage flow-05-audit 'PROD: Success (Audit Pending)' Audit Passed Failed Effect Achieved 'Partially Achieved' 'Not Achieved' 'Not Verified' mandatory 'absence of logged errors' 'root causes' spool lint 'iwiki-local' 'sync failure' Closed 'business passport'
   python3 - <<'PY'
 from pathlib import Path
 for name in ("flow-03-dev", "flow-04-prod", "flow-05-audit"):
