@@ -56,10 +56,15 @@ class FlowGate(unittest.TestCase):
 
     def test_replacement(self):
         for text in ['"/flow-02-review"', "example /flow-02-review", "yes",
-                     "/flow-02-review-more", "/flow-03-dev"]:
+                     "/flow-02-review-more", "/flow-03-dev", "/flow-07-done"]:
             self.prompt()
             self.prompt(text)
             self.event()
+
+    def test_five_stage_prod_and_audit(self):
+        self.prompt("/flow-04-prod")
+        self.event(tool_input={"skill": "flow-04-prod"})
+        self.event(2, tool_input={"skill": "flow-05-audit"})
 
     def test_scope(self):
         self.prompt(topic="a")
