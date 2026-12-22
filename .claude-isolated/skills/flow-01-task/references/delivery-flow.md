@@ -10,7 +10,7 @@ After each result, explain the evidence, blockers and next permitted request in 
 
 ## Modes and economy
 Choose the complexity mode (`Lite` or `Full`), delivery scope (`PROD` or `DEV-only`) and whether deferred `05` audit is needed in 01 (inheriting recommendations from `00` when present) and record them in the task page.
-- `00-research` (optional read-only pre-01 stage): cyclic investigation and re-verification across 3–5 distinct hypotheses using `icodex-mcp` (`gpt-6.3-astra`, `reasoning_effort: "xhigh"`), selecting the most optimal, effective, lowest-cost solution and formulating task(s) for `01` (`Research Ready` → `01` only, or `Research Blocked`).
+- `00-research` (optional read-only pre-01 stage): cyclic investigation and re-verification across a sufficient useful set of distinct hypotheses and fix options (no rigid count; stop at convergence without endless research) using `icodex-mcp` (`gpt-6.3-astra`, `reasoning_effort: "xhigh"`), selecting the most optimal, effective, lowest-cost solution and formulating task(s) for `01` (`Research Ready` → `01` only, or `Research Blocked`).
 - `Lite` (bounded bugfix, config or ≤ 1–2 services without architecture, schema or PII changes): skip external consultation, skip `baseline PROD`, skip heavy resource tables, use a compact 3–5 line rollback checklist, and auto-close in 03 (`DEV-only`) or 04 (`PROD`).
 - `Full` (new feature, architecture, migration or measurable business impact): record `baseline PROD`, optional read-only consultation in 01, full `PROD Runbook`, and optional deferred `05` audit when a real observation window (days/weeks) is needed.
 
@@ -51,7 +51,7 @@ Track ID, description, evidence, impact, likelihood, risk, status, fix and verif
 Block acceptance on Critical, High or prohibited risks. Resolve Medium issues or document rationale, residual risk, owner and follow-up link. Treat Low issues proportionately. Keep optional improvements separate. Never defer mandatory criteria as improvements. Never treat an unverified hypothesis as a confirmed defect; state preliminary risk and verification method when evidence is missing.
 
 Keep a plain-Russian, non-technical business block (**«Для бизнеса: что хотели → что получили»**, without technical jargon) alongside technical summaries:
-- In 00, record **«Для бизнеса: суть проблемы и выбранный путь»** (problem pain, 3–5 options compared, why the chosen path gives best impact for lowest cost/risk, and tasks entering 01) in iWiki and the response.
+- In 00, record **«Для бизнеса: суть проблемы и выбранный путь»** (problem pain, key options compared, why the chosen path gives best impact for lowest cost/risk, and tasks entering 01) in iWiki and the response.
 - In 01, record **«Для бизнеса: что хотим получить»** (current problem, expected change, measurable criteria, out-of-scope boundaries, compromises; for purely technical work, state the operational or product meaning) in iWiki and the response.
 - In 02, confirm preserved business intent in the response (explain compromises in plain Russian if fixes altered the original intent).
 - In 03 (`PROD Ready`), record **«Для бизнеса (итог DEV): что хотели → что подтвердили»** in iWiki and the response, separating verified DEV behavior from PROD-only items (live traffic, real scale, observation-window effect).
