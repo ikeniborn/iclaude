@@ -26,7 +26,7 @@ On restart, resume the recorded workflow. A confirmed result waits for your next
 
 | Command | Purpose |
 |---|---|
-| `/flow-00-research` | Optional read-only problem research (Atlas): cyclic verification of 3–5 hypotheses and task formulation strictly for `/flow-01-task`. |
+| `/flow-00-research` | Optional read-only problem research (Atlas): cyclic verification of a sufficient useful set of hypotheses and task formulation strictly for `/flow-01-task`. |
 | `/flow-02-review` | Review the published revision and resolve blocking risks before DEV merge. |
 | `/flow-03-dev` | Merge, deploy and accept on DEV, prepare PROD runbook (or auto-close `DEV-only`). |
 | `/flow-04-prod` | Release to PROD (`direct`/`backport`), verify safely and auto-close (or set `Audit Pending`). |
