@@ -28,7 +28,13 @@ review() {
   grep -Fq "deterministic code" "$ref"
   grep -Fq "mock selection" "$ref"
   grep -Fq "Never delegate review" "$ref"
+  grep -Fq "Атлас" "$ref"
+  grep -Fq "Research Ready" "$ref"
+  grep -Fq "Research Blocked" "$ref"
+  grep -Fq "gpt-6.3-astra" "$ref"
+  grep -Fq "xhigh" "$ref"
   grep -Fq "Verify every operator edit" "$ref"
+  stage flow-00-research 'Атлас' 'read-only' '3–5' 'gpt-6.3-astra' 'xhigh' 'Research Ready' 'Research Blocked' '/flow-01-task' 'task-page lint' 'without technical jargon'
   stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress' 'rejected alternatives' 'deferred to DEV/PROD' 'operator tool' 'mock selection' 'without technical jargon'
   stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'backport' 'push fixes' 'commit SHA' 'repeat full review' 'never delegate code or test review' 'preserved business intent'
   diff -u - <(grep -E '^\| (Critical|High|Medium|Low) ' "$ref") <<'ROWS'
@@ -74,6 +80,7 @@ routing() {
 }
 
 usage() {
+  grep -Fq '/flow-00-research' README.md
   grep -Fq '/flow-01-task' README.md
   grep -Fq '/flow-04-prod' README.md
   grep -Fq '/flow-05-audit' README.md

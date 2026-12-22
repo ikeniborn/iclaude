@@ -607,7 +607,7 @@ task-specific analysis or durable work.
    Ask for clarification about missing legacy state. Obtain approval before switching conflicting workflows.
    Preserve active loop checks and chain approvals. Never replay a completed operation.
 4. For a new topic, honor explicit direct, chain or LoEn selection. Clarify conflicting requests first.
-5. Use Flow by default for new development tasks. Enter /flow-01-task.
+5. Use Flow by default for new development tasks. Enter /flow-01-task (or /flow-00-research first for read-only problem investigation; stage 00 transitions only to /flow-01-task).
    For a later stage without a qualifying task, report the missing prerequisite and stop.
 6. For bounded non-development work such as read-only analysis, recommend direct.
 
