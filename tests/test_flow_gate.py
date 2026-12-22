@@ -66,6 +66,12 @@ class FlowGate(unittest.TestCase):
         self.event(tool_input={"skill": "flow-04-prod"})
         self.event(2, tool_input={"skill": "flow-05-audit"})
 
+    def test_stage_00_research_gate(self):
+        self.prompt("/flow-00-research")
+        self.event(tool_input={"skill": "flow-00-research"})
+        for other in ("flow-01-task", "flow-02-review", "flow-03-dev", "flow-04-prod", "flow-05-audit"):
+            self.event(2, tool_input={"skill": other})
+
     def test_scope(self):
         self.prompt(topic="a")
         self.event(topic="b")
