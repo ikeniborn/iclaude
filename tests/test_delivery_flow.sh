@@ -34,7 +34,7 @@ review() {
   grep -Fq "gpt-6.3-astra" "$ref"
   grep -Fq "xhigh" "$ref"
   grep -Fq "Verify every operator edit" "$ref"
-  stage flow-00-research 'Атлас' 'read-only' 'sufficient useful set' 'gpt-6.3-astra' 'xhigh' 'Research Ready' 'Research Blocked' '/flow-01-task' 'task-page lint' 'without technical jargon'
+  stage flow-00-research 'Атлас' 'read-only' 'sufficient useful set' 'Stop-budget' 'Fast-exit' 'compact dossier' 'gpt-6.3-astra' 'xhigh' 'Research Ready' 'Research Blocked' '/flow-01-task' 'task-page lint' 'without technical jargon'
   stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress' 'rejected alternatives' 'deferred to DEV/PROD' 'operator tool' 'mock selection' 'without technical jargon'
   stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'backport' 'push fixes' 'commit SHA' 'repeat full review' 'never delegate code or test review' 'preserved business intent'
   diff -u - <(grep -E '^\| (Critical|High|Medium|Low) ' "$ref") <<'ROWS'
