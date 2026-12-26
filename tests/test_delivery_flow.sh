@@ -31,11 +31,18 @@ review() {
   grep -Fq "Атлас" "$ref"
   grep -Fq "Research Ready" "$ref"
   grep -Fq "Research Blocked" "$ref"
+  grep -Fq "Anti-duplication preflight" "$ref"
+  grep -Fq "active sibling" "$ref"
+  grep -Fq "dev-*" "$ref"
+  grep -Fq "git worktree list" "$ref"
+  grep -Fq "GitLab" "$ref"
+  grep -Fq "GitHub" "$ref"
+  grep -Fq "iWiki" "$ref"
   grep -Fq "gpt-6.3-astra" "$ref"
   grep -Fq "xhigh" "$ref"
   grep -Fq "Verify every operator edit" "$ref"
-  stage flow-00-research 'Атлас' 'read-only' 'sufficient useful set' 'Stop-budget' 'Fast-exit' 'compact dossier' 'gpt-6.3-astra' 'xhigh' 'Research Ready' 'Research Blocked' '/flow-01-task' 'task-page lint' 'without technical jargon'
-  stage flow-01-task 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress' 'rejected alternatives' 'deferred to DEV/PROD' 'operator tool' 'mock selection' 'without technical jargon'
+  stage flow-00-research 'Атлас' 'read-only' 'anti-duplication preflight' 'active sibling chats/sessions' 'dev-*' 'git worktree list' 'GitLab' 'GitHub' 'sufficient useful set' 'Stop-budget' 'Fast-exit' 'compact dossier' 'gpt-6.3-astra' 'xhigh' 'Research Ready' 'Research Blocked' '/flow-01-task' 'task-page lint' 'without technical jargon'
+  stage flow-01-task 'anti-duplication preflight' 'active sibling chats/sessions' 'dev-*' 'git worktree list' 'Review Ready' 'Review Not Ready' 'PR/MR' 'git rev-list --left-right --count' 'Lifecycle: in-progress' 'rejected alternatives' 'deferred to DEV/PROD' 'operator tool' 'mock selection' 'without technical jargon'
   stage flow-02-review 'Review Ready' 'DEV Ready' 'DEV Not Ready' 'backport' 'push fixes' 'commit SHA' 'repeat full review' 'never delegate code or test review' 'preserved business intent'
   diff -u - <(grep -E '^\| (Critical|High|Medium|Low) ' "$ref") <<'ROWS'
 | Critical | Critical | Critical | High |

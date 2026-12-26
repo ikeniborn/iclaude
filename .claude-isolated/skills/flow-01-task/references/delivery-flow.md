@@ -16,6 +16,16 @@ Choose the complexity mode (`Lite` or `Full`), delivery scope (`PROD` or `DEV-on
 
 Keep iWiki and context light: perform 1 read and 1 batched task-page update per stage (`Lifecycle: in-progress` until closure, `Lifecycle: done` at `Closed`, `wiki_lint` on 00, 01, 03 and closure). Update affected working documentation pages on closure when behavior or architecture changed. Keep the topic open until all documentation, GWT, GitHub/GitLab wiki and issue reconciliations succeed; never mark `Closed` on a synchronization failure. Suggest compacting or starting a fresh session after 00 (`Research Ready`), 02 and 03 (and mid-stage when context grows heavy) because durable state lives in iWiki.
 
+## Anti-duplication preflight (mandatory before 00 and 01)
+Before starting deep research in `00` or designing, selecting a new `<topic>`, or creating a branch/worktree in `01`, run an **active-work and backlog preflight** to prevent parallel duplicate work:
+- **Active sibling sessions/chats, `dev-*` branches and worktrees:** inspect active sibling sessions/chats (e.g., active `state/flow` sessions or local `check_active_work.py` when present), run a project-compliant `git fetch`, and check all local and remote `dev-*` branches, `git worktree list`, recent `origin/dev` commits and open PR/MRs.
+- **Backlog and wikis (by repository stack):** check **iWiki** (`wiki_search(..., lifecycle="all", tags=["task"])` for active `in-progress`/`blocked`/`completion-pending` and recent `done` tasks), **GitLab** (open MRs, Issues/backlog, GitLab wiki when used) or **GitHub** (open PRs, Issues, GitHub wiki/Projects when used).
+- **Stop on overlap:**
+  - **Duplicate or already in active work** (active sibling chat/session, unmerged `dev-*` branch/worktree, open PR/MR or `in-progress` task) → **STOP** before creating branches, worktrees or duplicate topics; present links to the user and ask whether to resume existing work, expand it or split boundaries explicitly.
+  - **Partial overlap (shared modules/files)** → warn about merge/race risks and agree on sequencing or explicit boundaries first.
+  - **Exists in backlog/wiki without active work** → reuse its canonical `<topic>` and issue/wiki link instead of opening a duplicate topic.
+  - **Own-transition exception:** legitimate `00 → 01` (`Research Ready`) and `05 → 01` (`Audit Failed`) transitions do not block on their own topic/branch, but still check foreign parallel chats, `dev-*` branches, PR/MRs and backlog updates.
+
 ## Delivery identity
 Map DEV and PROD branches to the project's documented delivery targets. Record the PR/MR, commit, build or artifact identity, release mode (`direct` vs `backport`) and environment for each applicable check. Resolve missing target mappings before delivery. Never create an environment or assume permission to publish.
 For `PROD` tasks, run a read-only `git fetch` and check branch divergence (`git rev-list --left-right --count <release>..<dev>`) plus touched and imported file deltas (`git diff --stat <release>..<dev> -- <files>`) in 01 and 03 so `backport` is detected early and new code avoids `dev-only` dependencies missing on the release branch.
