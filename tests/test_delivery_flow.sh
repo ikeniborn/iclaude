@@ -12,7 +12,7 @@ stage() {
   test -s "$ref"
   shift
   for term in "$@"; do
-    grep -Fq "$term" "$file" || { echo "$file lacks $term" >&2; exit 1; }
+    grep -Fq -- "$term" "$file" || { echo "$file lacks $term" >&2; exit 1; }
   done
 }
 
@@ -38,6 +38,9 @@ review() {
   grep -Fq "GitLab" "$ref"
   grep -Fq "GitHub" "$ref"
   grep -Fq "iWiki" "$ref"
+  grep -Fq "backlog_spool.py" "$ref"
+  grep -Fq "pending_backlog.jsonl" "$ref"
+  grep -Fq "GitLab/GitHub Wiki" "$ref"
   grep -Fq "gpt-6.3-astra" "$ref"
   grep -Fq "xhigh" "$ref"
   grep -Fq "Verify every operator edit" "$ref"
@@ -58,7 +61,9 @@ delivery() {
 }
 
 closure() {
-  stage flow-05-audit 'PROD: Success (Audit Pending)' Audit Passed Failed Effect Achieved 'Partially Achieved' 'Not Achieved' 'Not Verified' mandatory 'absence of logged errors' 'root causes' spool lint 'iwiki-local' 'sync failure' Closed 'business passport'
+  stage flow-05-audit 'PROD: Success (Audit Pending)' Audit Passed Failed Effect Achieved 'Partially Achieved' 'Not Achieved' 'Not Verified' mandatory 'absence of logged errors' 'root causes' spool lint 'iwiki-local' 'sync failure' Closed 'business passport' 'Actualize existing backlog' 'preserve foreign active statuses' 'backlog_spool.py' 'GitLab Wiki/Issues' 'GitHub Wiki/Issues' 'pending_backlog.jsonl' 'completion-pending' '--mark-synced'
+  test -x "$skills/flow-05-audit/scripts/backlog_spool.py"
+  python3 -B tests/test_flow_backlog_spool.py
   python3 - <<'PY'
 from pathlib import Path
 for name in ("flow-03-dev", "flow-04-prod", "flow-05-audit"):
